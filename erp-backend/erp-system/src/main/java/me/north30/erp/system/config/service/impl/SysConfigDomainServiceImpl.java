@@ -1,6 +1,5 @@
 package me.north30.erp.system.config.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.north30.erp.system.config.entity.SysConfig;
@@ -30,7 +29,7 @@ public class SysConfigDomainServiceImpl implements SysConfigDomainService {
     @Override
     @Transactional(readOnly = true)
     public Long longValue(String configKey, Long fallback) {
-        SysConfig config = resolve(configKey);
+        SysConfig config = sysConfigMapper.selectOneEnabledByConfigKey(configKey);
         if (config == null) {
             return fallback;
         }
@@ -45,14 +44,14 @@ public class SysConfigDomainServiceImpl implements SysConfigDomainService {
     @Override
     @Transactional(readOnly = true)
     public String stringValue(String configKey, String fallback) {
-        SysConfig config = resolve(configKey);
+        SysConfig config = sysConfigMapper.selectOneEnabledByConfigKey(configKey);
         return config == null ? fallback : config.getConfigValue().trim();
     }
 
     @Override
     @Transactional(readOnly = true)
     public Boolean booleanValue(String configKey, Boolean fallback) {
-        SysConfig config = resolve(configKey);
+        SysConfig config = sysConfigMapper.selectOneEnabledByConfigKey(configKey);
         if (config == null) {
             return fallback;
         }
@@ -73,21 +72,10 @@ public class SysConfigDomainServiceImpl implements SysConfigDomainService {
         if (configKeys == null || configKeys.isEmpty()) {
             return Collections.emptyMap();
         }
-        List<SysConfig> configs = sysConfigMapper.selectList(new LambdaQueryWrapper<SysConfig>()
-                .in(SysConfig::getConfigKey, configKeys)
-                .eq(SysConfig::getStatus, 1));
+        List<SysConfig> configs = sysConfigMapper.listEnabledByKeys(configKeys);
         return configs.stream()
                 .collect(Collectors.toMap(SysConfig::getConfigKey,
                         config -> config.getConfigValue().trim(), (a, b) -> a));
     }
 
-    /**
-     * 按键查询启用状态的参数（config_key 唯一索引保证至多一条，LIMIT 1 防御脏数据）。
-     */
-    private SysConfig resolve(String configKey) {
-        return sysConfigMapper.selectOne(new LambdaQueryWrapper<SysConfig>()
-                .eq(SysConfig::getConfigKey, configKey)
-                .eq(SysConfig::getStatus, 1)
-                .last("LIMIT 1"));
-    }
 }

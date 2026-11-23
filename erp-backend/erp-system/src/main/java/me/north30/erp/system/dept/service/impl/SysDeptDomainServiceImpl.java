@@ -63,9 +63,8 @@ public class SysDeptDomainServiceImpl implements SysDeptDomainService {
     @Override
     @Transactional(readOnly = true)
     public void requireDeptCodeAvailable(String deptCode) {
-        Long exists = sysDeptMapper.selectCount(
-            new LambdaQueryWrapper<SysDept>().eq(SysDept::getDeptCode, deptCode));
-        if (exists != null && exists > 0) {
+        Long exists = sysDeptMapper.countByDeptCode(deptCode);
+        if (exists > 0) {
             throw new BusinessException(SystemErrorCode.DEPT_CODE_EXISTS, "组织编码 " + deptCode + " 已存在");
         }
     }
@@ -73,9 +72,8 @@ public class SysDeptDomainServiceImpl implements SysDeptDomainService {
     @Override
     @Transactional(readOnly = true)
     public void requireDeptHasNoChildren(SysDept dept) {
-        Long count = sysDeptMapper.selectCount(
-            new LambdaQueryWrapper<SysDept>().eq(SysDept::getParentId, dept.getId()));
-        if (count != null && count > 0) {
+        Long count = sysDeptMapper.countByParentId(dept.getId());
+        if (count > 0) {
             throw new BusinessException(SystemErrorCode.DEPT_HAS_CHILDREN_OR_USERS,
                 "组织 " + dept.getDeptName() + " 存在下级组织或绑定用户，不可删除");
         }

@@ -25,8 +25,7 @@ public class SysUserRoleServiceImpl implements SysUserRoleService {
     @Override
     @Transactional(readOnly = true)
     public List<SysUserRole> listByUserId(Long userId) {
-        return sysUserRoleMapper.selectList(
-            new LambdaQueryWrapper<SysUserRole>().eq(SysUserRole::getUserId, userId));
+        return sysUserRoleMapper.listByUserId(userId);
     }
 
     @Override
@@ -38,37 +37,25 @@ public class SysUserRoleServiceImpl implements SysUserRoleService {
     @Override
     @Transactional(readOnly = true)
     public List<SysUserRole> listByRoleIds(Collection<Long> roleIds) {
-        if (CollectionUtils.isEmpty(roleIds)) {
-            return List.of();
-        }
-        return sysUserRoleMapper.selectList(
-            new LambdaQueryWrapper<SysUserRole>().in(SysUserRole::getRoleId, roleIds));
+        return sysUserRoleMapper.listByRoleIds(roleIds);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<SysUserRole> listByUserIds(Collection<Long> userIds) {
-        if (CollectionUtils.isEmpty(userIds)) {
-            return List.of();
-        }
-        return sysUserRoleMapper.selectList(
-            new LambdaQueryWrapper<SysUserRole>().in(SysUserRole::getUserId, userIds));
+        return sysUserRoleMapper.listByUserIds(userIds);
     }
 
     @Override
     @Transactional(readOnly = true)
     public long countUsersByRoleId(Long roleId) {
-        Long count = sysUserRoleMapper.selectCount(
-            new LambdaQueryWrapper<SysUserRole>().eq(SysUserRole::getRoleId, roleId));
-        return count == null ? 0L : count;
+        return sysUserRoleMapper.countUsersByRoleId(roleId);
     }
 
     @Override
     @Transactional(readOnly = true)
     public long countByUserId(Long userId) {
-        Long count = sysUserRoleMapper.selectCount(
-            new LambdaQueryWrapper<SysUserRole>().eq(SysUserRole::getUserId, userId));
-        return count == null ? 0L : count;
+        return sysUserRoleMapper.countByUserId(userId);
     }
 
     @Override

@@ -129,9 +129,7 @@ public class SysDictItemServiceImpl implements SysDictItemService, DictValidator
 
     /** 计算同分组（dict_type + lang）下一个显示顺序：max(itemSort) + 10，空分组返回 10。 */
     private int nextItemSort(String dictType, String lang) {
-        return sysDictItemMapper.selectList(new LambdaQueryWrapper<SysDictItem>()
-                .eq(SysDictItem::getDictType, dictType)
-                .eq(SysDictItem::getLang, lang)).stream()
+        return sysDictItemMapper.listByDictType(dictType, lang).stream()
             .map(SysDictItem::getItemSort)
             .filter(Objects::nonNull)
             .max(Integer::compareTo)
@@ -163,10 +161,7 @@ public class SysDictItemServiceImpl implements SysDictItemService, DictValidator
     @Override
     @Transactional(readOnly = true)
     public void requireItemAvailable(String dictType, String itemValue, String lang) {
-        Long exists = sysDictItemMapper.selectCount(new LambdaQueryWrapper<SysDictItem>()
-            .eq(SysDictItem::getDictType, dictType)
-            .eq(SysDictItem::getItemValue, itemValue)
-            .eq(SysDictItem::getLang, lang));
+        Long exists = sysDictItemMapper.count(dictType, itemValue, lang);
         QueryGuardUtil.requireCountZero(exists, SystemErrorCode.DICT_ITEM_EXISTS,
             "字典项 " + itemValue + " 已存在");
     }
@@ -201,11 +196,7 @@ public class SysDictItemServiceImpl implements SysDictItemService, DictValidator
         // 类型存在性 + 启用状态守卫（不存在抛 18028，禁用抛 18043）
         sysDictTypeService.requireByDictType(dictType).requireEnabled();
         String targetLang = StringUtils.hasText(lang) ? lang : DEFAULT_LANG;
-        Long count = sysDictItemMapper.selectCount(new LambdaQueryWrapper<SysDictItem>()
-            .eq(SysDictItem::getDictType, dictType)
-            .eq(SysDictItem::getItemValue, itemValue)
-            .eq(SysDictItem::getLang, targetLang)
-            .eq(SysDictItem::getStatus, 1));
+        Long count = sysDictItemMapper.countEnabled(dictType, itemValue, targetLang);
         QueryGuardUtil.requireCountPositive(count, CommonErrorCode.ATTACHMENT_BIZ_TYPE_INVALID,
             "业务类型不合法：" + itemValue);
     }

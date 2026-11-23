@@ -84,4 +84,23 @@ public class SysRole extends BaseEntity {
             status = 1;
         }
     }
+
+    /**
+     * 校验是否内置角色，是抛 18017。
+     */
+    public void requireNotBuiltin(){
+        if (Integer.valueOf(1).equals(isBuiltin)) {
+            throw new BusinessException(SystemErrorCode.ROLE_BUILTIN);
+        }
+    }
+
+    /**
+     * 校验是否是超级管理员角色，是抛 18017。
+     */
+    public void requireRoleCodeNotAdmin() {
+        if (ROLE_CODE_ADMIN.equals(roleCode)) {
+            throw new BusinessException(SystemErrorCode.ROLE_BUILTIN, "超级管理员角色权限为代码内置全量，不可通过菜单勾选修改");
+        }
+    }
+
 }

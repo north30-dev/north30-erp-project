@@ -135,9 +135,7 @@ public class SysRoleApplicationServiceImpl implements SysRoleApplicationService 
     @Transactional(rollbackFor = Exception.class)
     public DeleteResultVO delete(Long id) {
         SysRole role = sysRoleDomainService.requireRole(id);
-        if (role.getIsBuiltin() != null && role.getIsBuiltin() == 1) {
-            throw new BusinessException(SystemErrorCode.ROLE_BUILTIN);
-        }
+        role.requireNotBuiltin();
         long userCount = sysUserRoleService.countUsersByRoleId(id);
         QueryGuardUtil.requireCountZero(userCount, SystemErrorCode.ROLE_REFERENCED_BY_USER, 
             "角色 " + role.getRoleName() + " 已分配给 " + userCount + " 个用户，不可删除");
@@ -152,10 +150,7 @@ public class SysRoleApplicationServiceImpl implements SysRoleApplicationService 
     public RoleMenuAssignedVO assignMenus(Long id, RoleAssignMenuDTO dto) {
         SysRole role = sysRoleDomainService.requireRole(id);
         // ADMIN 超管角色不走菜单勾选（权限=代码层全量），权限集修改一律拒绝（08 文档 2.1）
-        if (SysRole.ROLE_CODE_ADMIN.equals(role.getRoleCode())) {
-            throw new BusinessException(SystemErrorCode.ROLE_BUILTIN,
-                "超级管理员角色权限为代码内置全量，不可通过菜单勾选修改");
-        }
+        role.requireRoleCodeNotAdmin();
         // 禁止修改自己持有角色的菜单授权（18041），避免清空后实时失去全部入口、无法自愈
         Long currentUserId = SecurityUtils.requireCurrentUser().userId();
         if (sysUserRoleService.listRoleIdsByUserId(currentUserId).contains(id)) {
@@ -202,11 +197,13 @@ public class SysRoleApplicationServiceImpl implements SysRoleApplicationService 
     @Transactional(readOnly = true)
     public RoleDataScopeVO listDataScopes(Long id) {
         SysRole role = sysRoleDomainService.requireRole(id);
-        List<RoleDataScopeItemVO> scopes = sysRoleDataScopeMapper.selectList(
-                new LambdaQueryWrapper<SysRoleDataScope>().eq(SysRoleDataScope::getRoleId, id)).stream()
-            .map(scope -> new RoleDataScopeItemVO(scope.getBizObject(), scope.getFilterDimension(),
-                scope.getScopeType(), roleAssembleStrategy.parseIds(scope.getDeptIds()),
-                roleAssembleStrategy.parseIds(scope.getUserIds()), scope.getFieldMask()))
+        List<RoleDataScopeItemVO> scopes = sysRoleDataScopeMapper.listByRoleId(id).stream()
+            .map(scope -> new RoleDataScopeItemVO(scope.getBizObject(), 
+                scope.getFilterDimension(),
+                scope.getScopeType(), 
+                roleAssembleStrategy.parseIds(scope.getDeptIds()),
+                roleAssembleStrategy.parseIds(scope.getUserIds()), 
+                scope.getFieldMask()))
             .toList();
         return new RoleDataScopeVO(role.getDataScope(), scopes);
     }

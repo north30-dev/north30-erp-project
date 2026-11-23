@@ -66,8 +66,7 @@ public class SysConfigApplicationServiceImpl implements SysConfigApplicationServ
     public MutationVO create(ConfigCreateDTO dto) {
         SysConfig config = configConverter.createConfig(dto);
         config.validateValue(objectMapper);
-        Long exists = sysConfigMapper.selectCount(
-            new LambdaQueryWrapper<SysConfig>().eq(SysConfig::getConfigKey, dto.configKey()));
+        Long exists = sysConfigMapper.countByConfigKey(dto.configKey());
         QueryGuardUtil.requireCountZero(exists,
             CommonErrorCode.DUPLICATE_KEY, "参数键 " + dto.configKey() + " 已存在，请检查后重试");
         config.applyCreateDefault();

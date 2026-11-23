@@ -93,8 +93,7 @@ public class SysDictTypeServiceImpl implements SysDictTypeService {
     @Transactional(rollbackFor = Exception.class)
     public DeleteResultVO deleteType(Long id) {
         SysDictType dictType = requireById(id);
-        Long itemCount = sysDictItemMapper.selectCount(
-            new LambdaQueryWrapper<SysDictItem>().eq(SysDictItem::getDictType, dictType.getDictType()));
+        Long itemCount = sysDictItemMapper.countByDictType(dictType.getDictType());
         QueryGuardUtil.requireCountZero(itemCount, SystemErrorCode.DICT_ITEM_REFERENCED,
             "字典类型 " + dictType.getDictType() + " 下存在 " + itemCount + " 个字典项，不可删除");
         sysDictTypeMapper.deleteById(id);
@@ -118,8 +117,7 @@ public class SysDictTypeServiceImpl implements SysDictTypeService {
     @Override
     @Transactional(readOnly = true)
     public void requireDictTypeAvailable(String dictType) {
-        Long exists = sysDictTypeMapper.selectCount(
-            new LambdaQueryWrapper<SysDictType>().eq(SysDictType::getDictType, dictType));
+        Long exists = sysDictTypeMapper.countByDictType(dictType);
         QueryGuardUtil.requireCountZero(exists, SystemErrorCode.DICT_TYPE_EXISTS,
             "字典类型 " + dictType + " 已存在");
     }
@@ -134,8 +132,7 @@ public class SysDictTypeServiceImpl implements SysDictTypeService {
     @Override
     @Transactional(readOnly = true)
     public SysDictType requireByDictType(String dictType) {
-        return QueryGuardUtil.requirePresent(sysDictTypeMapper.selectOne(
-                new LambdaQueryWrapper<SysDictType>().eq(SysDictType::getDictType, dictType)),
+        return QueryGuardUtil.requirePresent(sysDictTypeMapper.selectOneByDictType(dictType),
             SystemErrorCode.DICT_TYPE_NOT_FOUND, "字典类型 " + dictType + " 不存在");
     }
 

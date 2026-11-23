@@ -31,7 +31,7 @@ public class SysUserDomainServiceImpl implements SysUserDomainService {
     @Override
     @Transactional(readOnly = true)
     public SysUser getByUsername(String username) {
-        return sysUserMapper.selectOne(new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, username));
+        return sysUserMapper.selectByUsername(username);
     }
 
     /**
@@ -85,8 +85,7 @@ public class SysUserDomainServiceImpl implements SysUserDomainService {
     @Override
     @Transactional(readOnly = true)
     public long countByDeptId(Long deptId) {
-        Long count = sysUserMapper.selectCount(new LambdaQueryWrapper<SysUser>().eq(SysUser::getDeptId, deptId));
-        return count == null ? 0L : count;
+        return sysUserMapper.countByDeptId(deptId);
     }
 
     /**
@@ -97,7 +96,7 @@ public class SysUserDomainServiceImpl implements SysUserDomainService {
     @Override
     @Transactional(readOnly = true)
     public void requireUsernameAvailable(String username) {
-        if (sysUserMapper.selectCount(new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, username)) > 0) {
+        if (sysUserMapper.existsByUsername(username)) {
             throw new BusinessException(SystemErrorCode.USERNAME_EXISTS, "用户名 " + username + " 已存在");
         }
     }
@@ -110,7 +109,7 @@ public class SysUserDomainServiceImpl implements SysUserDomainService {
     @Override
     @Transactional(readOnly = true)
     public void requireUserCodeAvailable(String userCode) {
-        if (sysUserMapper.exists(new LambdaQueryWrapper<SysUser>().eq(SysUser::getUserCode, userCode))) {
+        if (sysUserMapper.existsByUserCode(userCode)) {
             throw new BusinessException(SystemErrorCode.USER_CODE_EXISTS, "用户编号 " + userCode + " 已存在");
         }
     }

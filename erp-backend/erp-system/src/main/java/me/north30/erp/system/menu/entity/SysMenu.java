@@ -12,8 +12,10 @@ import java.util.regex.Pattern;
 
 /**
  * 菜单与按钮权限点表（sys_menu）。
- * <p>层级规则（按钮只能挂菜单下，其余子类型不得小于父类型）：
- * 顶级 → 目录/菜单；目录 → 目录/菜单；菜单 → 菜单/按钮；按钮 → 不允许。</p>
+ * <p>
+ * 层级规则（按钮只能挂菜单下，其余子类型不得小于父类型）：
+ * 顶级 → 目录/菜单；目录 → 目录/菜单；菜单 → 菜单/按钮；按钮 → 不允许。
+ * </p>
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -33,12 +35,14 @@ public class SysMenu extends BaseEntity {
     /** 路由地址：以 / 开头，小写字母/数字/中划线分段，无连续或结尾斜杠 */
     private static final Pattern PATH_PATTERN = Pattern.compile("^/[a-z0-9-]+(?:/[a-z0-9-]+)*$");
 
-    /** 组件路径：相对 views 目录（不以 / 开头、不以 .vue 结尾），至少两级；段允许大驼峰（与前端页面组件命名规范一致），如 system/loginLog/index */
+    /**
+     * 组件路径：相对 views 目录（不以 / 开头、不以 .vue 结尾），至少两级；段允许大驼峰（与前端页面组件命名规范一致），如
+     * system/loginLog/index
+     */
     private static final Pattern COMPONENT_PATTERN = Pattern.compile("^[a-zA-Z0-9-]+(?:/[a-zA-Z0-9-]+)+$");
 
     /** 权限标识：固定三段 模块:对象:动作，小写，如 system:menu:create */
-    private static final Pattern PERMS_PATTERN =
-        Pattern.compile("^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$");
+    private static final Pattern PERMS_PATTERN = Pattern.compile("^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$");
 
     /** 菜单/权限点名称 */
     private String menuName;
@@ -75,8 +79,10 @@ public class SysMenu extends BaseEntity {
 
     /**
      * 变更状态：值域守卫（10001）+ 内置菜单不可停用守卫（18039）。
-     * <p>内置菜单（isSystem=1）允许启用、拒绝停用；停用内置子树级联拦截由
-     * DomainService 查库承载（本方法不查库）。</p>
+     * <p>
+     * 内置菜单（isSystem=1）允许启用、拒绝停用；停用内置子树级联拦截由
+     * DomainService 查库承载（本方法不查库）。
+     * </p>
      *
      * @param targetStatus 目标状态 0-停用 1-启用
      */
@@ -92,8 +98,12 @@ public class SysMenu extends BaseEntity {
 
     /**
      * 创建时应用默认值。
-     * <p>默认值：menuSort=0, visible=1, status=1, isSystem=0</p>
-     * <p>仅在创建时调用，更新时不调用。</p>
+     * <p>
+     * 默认值：menuSort=0, visible=1, status=1, isSystem=0
+     * </p>
+     * <p>
+     * 仅在创建时调用，更新时不调用。
+     * </p>
      */
     public void applyCreateDefaults() {
         if (menuSort == null) {
@@ -112,8 +122,10 @@ public class SysMenu extends BaseEntity {
 
     /**
      * 校验父子类型配对（不查库，仅依据两个类型值判定）。
-     * <p>规则：顶级仅允许目录/菜单；目录下仅允许目录/菜单；菜单下仅允许菜单/按钮；
-     * 按钮下不可建子节点（18023）。父类型非法抛 10001。</p>
+     * <p>
+     * 规则：顶级仅允许目录/菜单；目录下仅允许目录/菜单；菜单下仅允许菜单/按钮；
+     * 按钮下不可建子节点（18023）。父类型非法抛 10001。
+     * </p>
      *
      * @param parentType 父级菜单类型；顶级传 {@code null}
      * @param childType  待挂载的子节点类型
@@ -143,7 +155,9 @@ public class SysMenu extends BaseEntity {
      * 校验菜单类型与按类型的必填、格式字段：
      * 目录/菜单必填 path（格式如 /system/menu），菜单还需 component（格式如 system/menu/index），
      * 按钮必填 perms（格式如 system:menu:create）。校验通过后将三个字段 trim 归一化。
-     * <p>仅校验自身状态，非法抛 10001 参数错误。</p>
+     * <p>
+     * 仅校验自身状态，非法抛 10001 参数错误。
+     * </p>
      */
     public void requireTypeFieldsValid() {
         if (menuType == null || menuType < TYPE_DIR || menuType > TYPE_BUTTON) {
@@ -160,7 +174,7 @@ public class SysMenu extends BaseEntity {
         }
     }
 
-     /**
+    /**
      * 按钮不承载路由与组件信息，置空 path/component。
      */
     public void clearRouteFieldsIfButton() {
@@ -171,10 +185,19 @@ public class SysMenu extends BaseEntity {
     }
 
     /**
+     * 校验菜单是否为系统菜单，是则抛 18039。
+     */
+    public void requireNotSystem() {
+        if (Integer.valueOf(1).equals(isSystem)) {
+            throw new BusinessException(SystemErrorCode.SYSTEM_MENU_PROTECTED, "内置菜单 " + menuName + " 不可删除");
+        }
+    }
+
+    /**
      * 校验字段非空且匹配 pattern，通过则返回 trim 后的值，否则抛 10001。
      * 
-     * @param pattern 正则表达式模式
-     * @param value   待校验值
+     * @param pattern   正则表达式模式
+     * @param value     待校验值
      * @param fieldName 字段名
      * @param example   正确格式示例
      * @return 校验通过后的 trim 后值
@@ -186,7 +209,7 @@ public class SysMenu extends BaseEntity {
         String normalized = value.trim();
         if (!pattern.matcher(normalized).matches()) {
             throw new BusinessException(CommonErrorCode.PARAM_ERROR,
-                fieldName + "格式不正确：" + value + "，正确格式如 " + example);
+                    fieldName + "格式不正确：" + value + "，正确格式如 " + example);
         }
         return normalized;
     }

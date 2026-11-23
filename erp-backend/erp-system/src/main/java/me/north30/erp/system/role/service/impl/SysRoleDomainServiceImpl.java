@@ -35,7 +35,7 @@ public class SysRoleDomainServiceImpl implements SysRoleDomainService {
     @Override
     @Transactional(readOnly = true)
     public SysRole getByRoleCode(String roleCode) {
-        return sysRoleMapper.selectOne(new LambdaQueryWrapper<SysRole>().eq(SysRole::getRoleCode, roleCode));
+        return sysRoleMapper.selectByRoleCode(roleCode);
     }
 
     @Override

@@ -1,12 +1,12 @@
 package me.north30.erp.system.menu.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.north30.erp.common.util.UpdateGuardUtil;
 import me.north30.erp.common.exception.BusinessException;
 import me.north30.erp.common.exception.CommonErrorCode;
 import me.north30.erp.common.util.DateTimeFormatUtil;
+import me.north30.erp.common.util.QueryGuardUtil;
 import me.north30.erp.system.common.enums.SystemErrorCode;
 import me.north30.erp.system.common.util.MenuTreeUtil;
 import me.north30.erp.system.common.util.SiblingSortUtil;
@@ -28,7 +28,6 @@ import me.north30.erp.system.menu.vo.MenuUpdatedVO;
 import me.north30.erp.system.role.service.SysRoleMenuService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 import java.util.List;
 
@@ -52,10 +51,7 @@ public class SysMenuApplicationServiceImpl implements SysMenuApplicationService 
     @Transactional(readOnly = true)
     public List<MenuNodeVO> tree(MenuTreeQueryDTO query) {
         // 单次查询全部菜单后内存组树，禁止循环内查库
-        List<SysMenu> menus = sysMenuMapper.selectList(new LambdaQueryWrapper<SysMenu>()
-            .like(StringUtils.hasText(query.menuName()), SysMenu::getMenuName, query.menuName())
-            .like(StringUtils.hasText(query.perms()), SysMenu::getPerms, query.perms())
-            .eq(query.status() != null, SysMenu::getStatus, query.status()));
+        List<SysMenu> menus = sysMenuMapper.listAll(query.menuName(), query.perms(), query.status());
         List<MenuNodeVO> nodes = menus.stream().map(menuConverter::toMenuNodeVO).toList();
         return menuTreeUtil.buildNodeTree(nodes);
     }
@@ -89,12 +85,9 @@ public class SysMenuApplicationServiceImpl implements SysMenuApplicationService 
         menuConverter.updateSysMenu(dto, menu);
         // 有子节点时禁止修改菜单类型（避免子节点与新类型配对违规，形成结构倒挂）
         if (!menu.getMenuType().equals(originalType)) {
-            Long childCount = sysMenuMapper.selectCount(
-                new LambdaQueryWrapper<SysMenu>().eq(SysMenu::getParentId, id));
-            if (childCount != null && childCount > 0) {
-                throw new BusinessException(CommonErrorCode.PARAM_ERROR,
-                    "菜单存在子节点，不可修改类型，请先处理子节点");
-            }
+            Long childCount = sysMenuMapper.countChildren(id);
+            QueryGuardUtil.requireCountZero(childCount, 
+                CommonErrorCode.PARAM_ERROR, "菜单存在子节点，不可修改类型，请先处理子节点");
         }
         menu.requireTypeFieldsValid();
         sysMenuDomainService.requireValidParent(menu.getParentId(), menu.getMenuType());
@@ -149,16 +142,10 @@ public class SysMenuApplicationServiceImpl implements SysMenuApplicationService 
     public DeleteResultVO delete(Long id) {
         SysMenu menu = sysMenuDomainService.requireMenu(id);
         // 内置菜单不可删除（18039）
-        if (Integer.valueOf(1).equals(menu.getIsSystem())) {
-            throw new BusinessException(SystemErrorCode.SYSTEM_MENU_PROTECTED,
-                "内置菜单 " + menu.getMenuName() + " 不可删除");
-        }
-        Long childCount = sysMenuMapper.selectCount(
-            new LambdaQueryWrapper<SysMenu>().eq(SysMenu::getParentId, id));
-        if (childCount != null && childCount > 0) {
-            throw new BusinessException(SystemErrorCode.MENU_HAS_CHILDREN,
-                "菜单 " + menu.getMenuName() + " 存在子节点，不可删除");
-        }
+        menu.requireNotSystem();
+        Long childCount = sysMenuMapper.countChildren(id);
+        QueryGuardUtil.requireCountZero(childCount, 
+            SystemErrorCode.MENU_HAS_CHILDREN, "菜单 " + menu.getMenuName() + " 存在子节点，不可删除");
         if (sysRoleMenuService.existsByMenuId(id)) {
             throw new BusinessException(SystemErrorCode.MENU_REFERENCED_BY_ROLE,
                 "菜单 " + menu.getMenuName() + " 已被角色引用，不可删除");
