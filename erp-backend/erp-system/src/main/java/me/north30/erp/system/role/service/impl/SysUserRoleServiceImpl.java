@@ -1,6 +1,5 @@
 package me.north30.erp.system.role.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import me.north30.erp.system.role.entity.SysUserRole;
 import me.north30.erp.system.role.mapper.SysUserRoleMapper;
@@ -55,7 +54,7 @@ public class SysUserRoleServiceImpl implements SysUserRoleService {
     @Override
     @Transactional(readOnly = true)
     public long countByUserId(Long userId) {
-        return sysUserRoleMapper.countByUserId(userId);
+        return sysUserRoleMapper.countRolesByUserId(userId);
     }
 
     @Override
@@ -80,6 +79,6 @@ public class SysUserRoleServiceImpl implements SysUserRoleService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByUserId(Long userId) {
-        sysUserRoleMapper.delete(new LambdaQueryWrapper<SysUserRole>().eq(SysUserRole::getUserId, userId));
+        sysUserRoleMapper.deleteByUserId(userId);
     }
 }

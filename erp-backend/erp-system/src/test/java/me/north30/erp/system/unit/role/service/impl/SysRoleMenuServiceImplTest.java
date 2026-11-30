@@ -44,36 +44,40 @@ class SysRoleMenuServiceImplTest {
     @DisplayName("根据角色 ID查询角色菜单")
     class ListByRoleIdsTest {
 
-        @Test   
+        @Test
         @DisplayName("查询无角色菜单时，返回空列表")
         void shouldReturnEmpty_whenRoleIdsNull() {
+            // Given
+            when(sysRoleMenuMapper.listByRoleIds(null)).thenReturn(List.of());
+
             // When
             List<SysRoleMenu> result = service.listByRoleIds(null);
 
             // Then
             assertThat(result).isEmpty();
-            verifyNoInteractions(sysRoleMenuMapper);
         }
 
-        @Test   
+        @Test
         @DisplayName("查询无角色菜单时，返回空列表")
         void shouldReturnEmpty_whenRoleIdsEmpty() {
+            // Given
+            when(sysRoleMenuMapper.listByRoleIds(List.of())).thenReturn(List.of());
+
             // When
             List<SysRoleMenu> result = service.listByRoleIds(List.of());
 
             // Then
             assertThat(result).isEmpty();
-            verifyNoInteractions(sysRoleMenuMapper);
         }
 
-        @Test   
+        @Test
         @DisplayName("查询角色菜单时，返回角色菜单列表")
         void shouldReturnRoleMenus_whenRoleIdsGiven() {
             // Given
             List<SysRoleMenu> roleMenus = List.of(
                 RoleTestFactory.sysRoleMenu(5L, 1L),
                 RoleTestFactory.sysRoleMenu(5L, 2L));
-            when(sysRoleMenuMapper.selectList(any())).thenReturn(roleMenus);
+            when(sysRoleMenuMapper.listByRoleIds(List.of(5L))).thenReturn(roleMenus);
 
             // When
             List<SysRoleMenu> result = service.listByRoleIds(List.of(5L));

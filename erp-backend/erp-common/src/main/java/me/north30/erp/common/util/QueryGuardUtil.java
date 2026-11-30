@@ -66,8 +66,34 @@ public final class QueryGuardUtil {
     }
 
     /**
+     * 唯一性守卫：已存在即抛指定错误码（配合 Mapper existsByXxx 使用）
+     *
+     * @param exists 是否已存在
+     * @param errorCode 错误码
+     * @param message 错误信息
+     */
+    public static void requireAbsent(boolean exists, ErrorCode errorCode, String message) {
+        if (exists) {
+            throw new BusinessException(errorCode, message);
+        }
+    }
+
+    /**
+     * 存在性守卫：不存在即抛指定错误码（配合 Mapper existsByXxx 使用）
+     *
+     * @param exists 是否存在
+     * @param errorCode 错误码
+     * @param message 错误信息
+     */
+    public static void requireExists(boolean exists, ErrorCode errorCode, String message) {
+        if (!exists) {
+            throw new BusinessException(errorCode, message);
+        }
+    }
+
+    /**
      * 确保查询结果为0条
-     * 
+     *
      * @param count 查询结果数量
      * @param errorCode 错误码
      */

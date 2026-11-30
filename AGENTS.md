@@ -38,7 +38,7 @@
 4. **逻辑删除**：核心业务表带 `is_deleted`（SMALLINT，PostgreSQL 无 TINYINT），禁止物理 `DELETE FROM`。
 5. **统一响应**：所有接口返回 `Result<T>`（me.north30.erp.common.result.Result）；业务校验失败直接抛 `BusinessException`，由 `GlobalExceptionHandler` 统一处理，严禁 try-catch 吞异常。
 6. **错误码区间**：200 成功；10001-10999 通用；11001-11999 物料/BOM；12001-12999 采购；13001-13999 销售；14001-14999 库存；15001-15999 生产；16001-16999 财务。集中定义在 ErrorCode 枚举。
-7. **数据库访问**：单表查询用 `LambdaQueryWrapper`；多表关联/报表写 Mapper.xml 并注释；动态条件用 `#{}` 预编译（`${}` 仅限静态表名/排序字段且需白名单）；**禁止循环内查库（N+1）**。
+7. **数据库访问**：单表查询用 `LambdaQueryWrapper`；多表关联/报表写 Mapper.xml 并注释；动态条件用 `#{}` 预编译（`${}` 仅限静态表名/排序字段且需白名单）；**禁止循环内查库（N+1）**。带 Wrapper 的取数逻辑一律收进对应 Mapper 的 default 方法，Service/Strategy/ServiceImpl 禁止构造 Wrapper。命名模板 `<动词>[限定词]By<条件1>[And<条件2>...]`：动词五选一并与返回类型绑定——`exists`（boolean，LIMIT 1 语义）/ `count`（Long，仅数字被消费时用）/ `list`（List）/ `selectOne`（实体）/ `deleteBy`/`updateXxx`（写）；限定词仅限状态类（如 `Enabled`）；多条件用 And 连接。唯一例外：计数对象 ≠ 行对象时动词后可带宾语（如 `countUsersByRoleId`）。判定口诀：**错误消息或业务逻辑要用到数字 → count；只要是非 → exists**。存在性守卫配套 `QueryGuardUtil.requireAbsent(existsByXxx(...), code, msg)` / `requireExists(...)`，禁止用 count 冒充存在性判断。
 8. **库存核心原则**：任何库存变动必须先写 `inv_transaction` 流水，再更新余额；更新带乐观锁 `version`，必须处理乐观锁失败。
 9. **分层职责**：Controller 只做参数校验/调 Service/封装响应，禁止业务逻辑和直接返回 Entity（DTO 入、VO 出）；Entity 贫血模型；DTO 禁引用 Entity。
 10. **禁止调试输出**：`System.out.println` / `console.log` 不允许出现在提交代码中；日志用 SLF4J 占位符 `{}`。

@@ -1,6 +1,5 @@
 package me.north30.erp.system.unit.menu.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import me.north30.erp.common.exception.BusinessException;
 import me.north30.erp.common.exception.CommonErrorCode;
 import me.north30.erp.system.common.enums.SystemErrorCode;
@@ -14,8 +13,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -45,9 +42,6 @@ class SysMenuDomainServiceImplTest {
     @InjectMocks
     private SysMenuDomainServiceImpl service;
 
-    @Captor
-    private ArgumentCaptor<LambdaQueryWrapper<SysMenu>> menuWrapperCaptor;
-
     @BeforeAll
     static void initMpTableInfo() {
         // 服务内部构建 LambdaQueryWrapper，需预先注册实体列缓存
@@ -61,21 +55,18 @@ class SysMenuDomainServiceImplTest {
         void shouldReturnMenu_whenMenuNameExists() {
             // Given
             SysMenu menu = MenuTestFactory.dirMenu(1L, "系统管理", 0L, 1);
-            given(sysMenuMapper.selectOne(any())).willReturn(menu);
+            given(sysMenuMapper.selectOneByMenuName("系统管理")).willReturn(menu);
 
             // When
             SysMenu actual = service.getByMenuName("系统管理");
 
             // Then
             assertThat(actual).isSameAs(menu);
-            verify(sysMenuMapper).selectOne(any());
+            verify(sysMenuMapper).selectOneByMenuName("系统管理");
         }
 
         @Test
         void shouldReturnNull_whenMenuNameMissing() {
-            // Given
-            given(sysMenuMapper.selectOne(any())).willReturn(null);
-
             // When
             SysMenu actual = service.getByMenuName("不存在的菜单");
 
@@ -95,7 +86,7 @@ class SysMenuDomainServiceImplTest {
             List<SysMenu> menus = List.of(
                 MenuTestFactory.dirMenu(1L, "系统管理", 0L, 1),
                 MenuTestFactory.pageMenu(2L, "用户管理", 1L, "system/user/index", "system:user:list", 1));
-            given(sysMenuMapper.selectList(any())).willReturn(menus);
+            given(sysMenuMapper.listAllEnabled()).willReturn(menus);
 
             // When
             List<SysMenu> actual = service.listEnabled();
@@ -114,40 +105,43 @@ class SysMenuDomainServiceImplTest {
         void shouldReturnEmpty_whenIdsEmpty() {
             // Given
             Collection<Long> ids = List.of();
+            given(sysMenuMapper.listEnabledByIds(ids)).willReturn(List.of());
 
             // When
             List<SysMenu> actual = service.listEnabledByIds(ids);
 
             // Then
             assertThat(actual).isEmpty();
-            verifyNoInteractions(sysMenuMapper);
         }
 
-        @Test   
+        @Test
         @DisplayName("查询启用菜单列表时，返回空列表")
         void shouldReturnEmpty_whenIdsNull() {
+            // Given
+            given(sysMenuMapper.listEnabledByIds(null)).willReturn(List.of());
+
             // When
             List<SysMenu> actual = service.listEnabledByIds(null);
 
             // Then
             assertThat(actual).isEmpty();
-            verifyNoInteractions(sysMenuMapper);
         }
 
-        @Test   
+        @Test
         @DisplayName("查询启用菜单列表时，返回启用菜单列表")
         void shouldReturnMenus_whenIdsPresent() {
             // Given
             List<SysMenu> menus = List.of(
                 MenuTestFactory.pageMenu(1L, "用户管理", 2L, "system/user/index", "system:user:list", 1));
-            given(sysMenuMapper.selectList(any())).willReturn(menus);
+            Collection<Long> ids = List.of(1L, 2L);
+            given(sysMenuMapper.listEnabledByIds(ids)).willReturn(menus);
 
             // When
-            List<SysMenu> actual = service.listEnabledByIds(List.of(1L, 2L));
+            List<SysMenu> actual = service.listEnabledByIds(ids);
 
-            // Then
+            // Then：仅保留非空权限点并去重
             assertThat(actual).containsExactlyElementsOf(menus);
-            verify(sysMenuMapper).selectList(any());
+            verify(sysMenuMapper).listEnabledByIds(ids);
         }
     }
 
@@ -225,11 +219,11 @@ class SysMenuDomainServiceImplTest {
     @DisplayName("requirePermsAvailable：权限标识唯一守卫")
     class RequirePermsAvailableTest {
 
-        @Test   
+        @Test
         @DisplayName("权限标识重复时抛出 MENU_PERMS_DUPLICATED")
         void shouldThrow_whenPermsDuplicated() {
             // Given
-            given(sysMenuMapper.selectCount(any())).willReturn(1L);
+            given(sysMenuMapper.existsByPermsExcludingId("sys:menu:add", null)).willReturn(true);
 
             // When + Then
             assertThatThrownBy(() -> service.requirePermsAvailable("sys:menu:add", null))
@@ -238,23 +232,20 @@ class SysMenuDomainServiceImplTest {
                 .hasMessage("权限标识 sys:menu:add 已存在");
         }
 
-        @Test   
-        @DisplayName("修改场景排除自身（excludeId 条件写入查询）后无重复时放行")
+        @Test
+        @DisplayName("修改场景排除自身（excludeId 透传 Mapper 查询）后无重复时放行")
         void shouldPass_whenExcludeSelfAndNoDuplicate() {
             // Given
-            given(sysMenuMapper.selectCount(any())).willReturn(0L);
+            given(sysMenuMapper.existsByPermsExcludingId("sys:menu:add", 1L)).willReturn(false);
 
             // When + Then（不抛异常）
             assertThatCode(() -> service.requirePermsAvailable("sys:menu:add", 1L))
                 .doesNotThrowAnyException();
-            // 查询参数应携带排除的自身 ID（ne 条件在渲染 SQL 片段时落参）
-            verify(sysMenuMapper).selectCount(menuWrapperCaptor.capture());
-            LambdaQueryWrapper<SysMenu> wrapper = menuWrapperCaptor.getValue();
-            wrapper.getSqlSegment();
-            assertThat(wrapper.getParamNameValuePairs().containsValue(1L)).isTrue();
+            // 排除自身的 ID 应透传 Mapper（ne 条件由 Mapper default 方法承载）
+            verify(sysMenuMapper).existsByPermsExcludingId("sys:menu:add", 1L);
         }
 
-        @Test   
+        @Test
         @DisplayName("perms 为空白时直接放行，不发起唯一性查询")
         void shouldSkipQuery_whenPermsBlank() {
             // When + Then
@@ -597,7 +588,7 @@ class SysMenuDomainServiceImplTest {
         @DisplayName("resetSystemMenus：执行条件更新并返回行数")
         void shouldReturnUpdatedRows_whenReset() {
             // Given
-            given(sysMenuMapper.update(any(), any())).willReturn(3);
+            given(sysMenuMapper.updateStatusByIsSystemAndDisabled()).willReturn(3);
 
             // When
             int count = service.resetSystemMenus();

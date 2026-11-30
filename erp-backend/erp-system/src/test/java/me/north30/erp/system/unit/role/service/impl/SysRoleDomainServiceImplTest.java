@@ -69,7 +69,7 @@ class SysRoleDomainServiceImplTest {
         void shouldReturnRole_whenRoleCodeExists() {
             // Given
             SysRole role = RoleTestFactory.sysRole();
-            when(sysRoleMapper.selectOne(any())).thenReturn(role);
+            when(sysRoleMapper.selectOneByRoleCode("R001")).thenReturn(role);
 
             // When
             SysRole result = service.getByRoleCode("R001");
@@ -161,8 +161,8 @@ class SysRoleDomainServiceImplTest {
         @Test
         @DisplayName("角色编码可用时放行")
         void shouldPass_whenRoleCodeAbsent() {
-            // Given
-            when(sysRoleMapper.selectOne(any())).thenReturn(null);
+            // Given：编码不存在时查询返回 null
+            when(sysRoleMapper.selectOneByRoleCode("R001")).thenReturn(null);
 
             // When / Then（不抛异常）
             service.requireRoleCodeAvailable("R001");
@@ -172,7 +172,7 @@ class SysRoleDomainServiceImplTest {
         @DisplayName("角色编码已存在时抛出 18015")
         void shouldThrow18015_whenRoleCodeExists() {
             // Given
-            when(sysRoleMapper.selectOne(any())).thenReturn(RoleTestFactory.sysRole());
+            when(sysRoleMapper.selectOneByRoleCode("R001")).thenReturn(RoleTestFactory.sysRole());
 
             // When / Then
             assertThatThrownBy(() -> service.requireRoleCodeAvailable("R001"))

@@ -1,6 +1,5 @@
 package me.north30.erp.system.user.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -81,9 +80,9 @@ public class SysUserApplicationServiceImpl implements SysUserApplicationService 
     @Override
     @Transactional(readOnly = true)
     public PageResult<UserVO> page(UserQueryDTO query) {
-        Page<SysUser> page = sysUserMapper.selectPage(
+        Page<SysUser> page = sysUserMapper.selectPageByQuery(
             new Page<>(userQueryStrategy.resolvePageNum(query), userQueryStrategy.resolvePageSize(query)),
-            userQueryStrategy.buildListWrapper(query).orderByDesc(SysUser::getCreateTime));
+            query, userQueryStrategy.resolveDeptIds(query));
         return PageResult.of(page.getTotal(), page.getCurrent(), page.getSize(),
             userAssembleStrategy.toUserVOs(page.getRecords()));
     }
@@ -235,13 +234,9 @@ public class SysUserApplicationServiceImpl implements SysUserApplicationService 
         // 缺省时服务端生成随机口令；指定口令则校验复杂度（18009）
         String initialPassword = StringUtils.hasText(dto.newPassword()) ? dto.newPassword() : PasswordStrategy.generate();
         PasswordStrategy.checkOrThrow(initialPassword);
-        // password_update_time 置空触发下次登录强制改密（接口文档 5.1.7 forceChangeOnLogin=true 口径）；
-        // 通过空实体承载 update_by/update_time 自动填充，wrapper.set 显式将口令修改时间置 NULL
-        LambdaUpdateWrapper<SysUser> wrapper = new LambdaUpdateWrapper<SysUser>()
-            .eq(SysUser::getId, id)
-            .set(SysUser::getPassword, passwordEncoder.encode(initialPassword))
-            .set(SysUser::getPasswordUpdateTime, null);
-        sysUserMapper.update(new SysUser(), wrapper);
+        // password_update_time 置空触发下次登录强制改密（接口文档 5.1.7 forceChangeOnLogin=true 口径），
+        // 密码更新与口令修改时间置 NULL 收口于 SysUserMapper.updatePassword
+        sysUserMapper.updatePassword(id, passwordEncoder.encode(initialPassword));
         return new UserResetPasswordVO(initialPassword, Boolean.TRUE);
     }
 
@@ -276,8 +271,7 @@ public class SysUserApplicationServiceImpl implements SysUserApplicationService 
     @Override
     @Transactional(readOnly = true)
     public byte[] exportCsv(UserQueryDTO query) {
-        List<SysUser> users = sysUserMapper.selectList(
-            userQueryStrategy.buildListWrapper(query).orderByDesc(SysUser::getCreateTime));
+        List<SysUser> users = sysUserMapper.listByQuery(query, userQueryStrategy.resolveDeptIds(query));
         return userAssembleStrategy.toCsvBytes(users);
     }
 }

@@ -1,6 +1,5 @@
 package me.north30.erp.system.role.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import me.north30.erp.common.exception.BusinessException;
 import me.north30.erp.common.util.QueryGuardUtil;
@@ -35,7 +34,7 @@ public class SysRoleDomainServiceImpl implements SysRoleDomainService {
     @Override
     @Transactional(readOnly = true)
     public SysRole getByRoleCode(String roleCode) {
-        return sysRoleMapper.selectByRoleCode(roleCode);
+        return sysRoleMapper.selectOneByRoleCode(roleCode);
     }
 
     @Override

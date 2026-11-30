@@ -6,16 +6,14 @@ import me.north30.erp.common.constant.PageConstants;
 import me.north30.erp.system.dept.entity.SysDept;
 import me.north30.erp.system.dept.mapper.SysDeptMapper;
 import me.north30.erp.system.user.dto.UserQueryDTO;
-import me.north30.erp.system.user.entity.SysUser;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 /**
- * 用户查询策略：列表查询条件构造、组织树展开、分页参数归一。
+ * 用户查询策略：组织树展开、分页参数归一（查询条件构造收口于 SysUserMapper）。
  * <p>IO 类策略（@Component），组织展开需查 sys_dept；分页归一为防御二层，
  * 供绕过 HTTP 直调 Service 时兜底（pageNum/pageSize 缺省与上限截断）。</p>
  */
@@ -26,21 +24,17 @@ public class UserQueryStrategy {
     private final SysDeptMapper sysDeptMapper;
 
     /**
-     * 构建列表查询条件：username/realName 模糊、userCode 精确、status 精确、deptId 含下级组织。
+     * 解析查询的组织过滤 ID 集合：deptId 为空返回空集合（不限定组织且不查库）；
+     * 否则展开为组织及下级组织 ID 集合（含自身）。
      *
      * @param query 查询参数
-     * @return LambdaQueryWrapper<SysUser> 查询条件包装器（排序由调用方追加）
+     * @return 组织 ID 集合（空集合表示不限定组织）
      */
-    public LambdaQueryWrapper<SysUser> buildListWrapper(UserQueryDTO query) {
-        LambdaQueryWrapper<SysUser> wrapper = new LambdaQueryWrapper<SysUser>()
-            .like(StringUtils.hasText(query.username()), SysUser::getUsername, query.username())
-            .like(StringUtils.hasText(query.realName()), SysUser::getRealName, query.realName())
-            .eq(StringUtils.hasText(query.userCode()), SysUser::getUserCode, query.userCode())
-            .eq(query.status() != null, SysUser::getStatus, query.status());
-        if (query.deptId() != null) {
-            wrapper.in(SysUser::getDeptId, resolveDeptIdsWithDescendants(query.deptId()));
+    public List<Long> resolveDeptIds(UserQueryDTO query) {
+        if (query.deptId() == null) {
+            return List.of();
         }
-        return wrapper;
+        return resolveDeptIdsWithDescendants(query.deptId());
     }
 
     /**

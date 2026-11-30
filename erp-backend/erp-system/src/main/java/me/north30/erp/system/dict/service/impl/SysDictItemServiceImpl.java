@@ -1,6 +1,5 @@
 package me.north30.erp.system.dict.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -68,13 +67,7 @@ public class SysDictItemServiceImpl implements SysDictItemService, DictValidator
         long pageNum = pageParamResolver.normalizePageNum(query.pageNum());
         long pageSize = pageParamResolver.normalizePageSize(query.pageSize());
         String lang = StringUtils.hasText(query.lang()) ? query.lang() : DEFAULT_LANG;
-        LambdaQueryWrapper<SysDictItem> wrapper = new LambdaQueryWrapper<SysDictItem>()
-            .eq(SysDictItem::getDictType, query.dictType())
-            .eq(SysDictItem::getLang, lang)
-            .eq(query.status() != null, SysDictItem::getStatus, query.status())
-            .orderByAsc(SysDictItem::getItemSort)
-            .orderByAsc(SysDictItem::getId);
-        Page<SysDictItem> page = sysDictItemMapper.selectPage(new Page<>(pageNum, pageSize), wrapper);
+        Page<SysDictItem> page = sysDictItemMapper.selectPageByQuery(new Page<>(pageNum, pageSize), query, lang);
         List<DictItemVO> vos = page.getRecords().stream()
             .map(dictConverter::toDictItemVO)
             .toList();
@@ -115,11 +108,7 @@ public class SysDictItemServiceImpl implements SysDictItemService, DictValidator
     public void moveItem(Long id, DictItemMoveDTO dto) {
         SysDictItem item = requireById(id);
         // 同分组（dict_type + lang）按 sort ASC, id ASC 一次查出，规范化重排 + 相邻交换，变更行逐一乐观锁落库
-        List<SysDictItem> siblings = sysDictItemMapper.selectList(new LambdaQueryWrapper<SysDictItem>()
-            .eq(SysDictItem::getDictType, item.getDictType())
-            .eq(SysDictItem::getLang, item.getLang())
-            .orderByAsc(SysDictItem::getItemSort)
-            .orderByAsc(SysDictItem::getId));
+        List<SysDictItem> siblings = sysDictItemMapper.listByDictTypeAndLang(item.getDictType(), item.getLang());
         List<SysDictItem> changed = SiblingSortUtil.moveSibling(siblings, item,
             "up".equals(dto.direction()), SysDictItem::getId, SysDictItem::getItemSort, SysDictItem::setItemSort);
         for (SysDictItem row : changed) {
@@ -161,9 +150,8 @@ public class SysDictItemServiceImpl implements SysDictItemService, DictValidator
     @Override
     @Transactional(readOnly = true)
     public void requireItemAvailable(String dictType, String itemValue, String lang) {
-        Long exists = sysDictItemMapper.count(dictType, itemValue, lang);
-        QueryGuardUtil.requireCountZero(exists, SystemErrorCode.DICT_ITEM_EXISTS,
-            "字典项 " + itemValue + " 已存在");
+        QueryGuardUtil.requireAbsent(sysDictItemMapper.existsByDictTypeAndItemValueAndLang(dictType, itemValue, lang),
+            SystemErrorCode.DICT_ITEM_EXISTS, "字典项 " + itemValue + " 已存在");
     }
 
     @Override
@@ -179,12 +167,7 @@ public class SysDictItemServiceImpl implements SysDictItemService, DictValidator
         // 类型存在性 + 启用状态守卫（不存在抛 18028，禁用抛 18043）
         sysDictTypeService.requireByDictType(dictType).requireEnabled();
         String targetLang = StringUtils.hasText(lang) ? lang : DEFAULT_LANG;
-        List<SysDictItem> items = sysDictItemMapper.selectList(new LambdaQueryWrapper<SysDictItem>()
-            .eq(SysDictItem::getDictType, dictType)
-            .eq(SysDictItem::getLang, targetLang)
-            .eq(SysDictItem::getStatus, 1)
-            .orderByAsc(SysDictItem::getItemSort)
-            .orderByAsc(SysDictItem::getId));
+        List<SysDictItem> items = sysDictItemMapper.listEnabledByDictTypeAndLang(dictType, targetLang);
         return items.stream()
             .map(item -> new DictItemOptionVO(item.getItemValue(), item.getItemLabel()))
             .toList();
@@ -196,9 +179,9 @@ public class SysDictItemServiceImpl implements SysDictItemService, DictValidator
         // 类型存在性 + 启用状态守卫（不存在抛 18028，禁用抛 18043）
         sysDictTypeService.requireByDictType(dictType).requireEnabled();
         String targetLang = StringUtils.hasText(lang) ? lang : DEFAULT_LANG;
-        Long count = sysDictItemMapper.countEnabled(dictType, itemValue, targetLang);
-        QueryGuardUtil.requireCountPositive(count, CommonErrorCode.ATTACHMENT_BIZ_TYPE_INVALID,
-            "业务类型不合法：" + itemValue);
+        QueryGuardUtil.requireExists(
+            sysDictItemMapper.existsEnabledByDictTypeAndItemValueAndLang(dictType, itemValue, targetLang),
+            CommonErrorCode.ATTACHMENT_BIZ_TYPE_INVALID, "业务类型不合法：" + itemValue);
     }
 
     /**

@@ -48,7 +48,7 @@ class SysUserRoleServiceImplTest {
             List<SysUserRole> userRoles = List.of(
                 RoleTestFactory.sysUserRole(10L, 1L),
                 RoleTestFactory.sysUserRole(10L, 2L));
-            when(sysUserRoleMapper.selectList(any())).thenReturn(userRoles);
+            when(sysUserRoleMapper.listByUserId(10L)).thenReturn(userRoles);
 
             // When
             List<SysUserRole> result = service.listByUserId(10L);
@@ -95,11 +95,11 @@ class SysUserRoleServiceImplTest {
     @DisplayName("统计用户已分配角色数")
     class CountByUserIdTest {
 
-        @Test   
+        @Test
         @DisplayName("统计用户已分配角色数时，计数非空直接返回")
         void shouldReturnCount_whenCountPresent() {
             // Given
-            when(sysUserRoleMapper.selectCount(any())).thenReturn(2L);
+            when(sysUserRoleMapper.countRolesByUserId(10L)).thenReturn(2L);
 
             // When
             long count = service.countByUserId(10L);
@@ -108,11 +108,11 @@ class SysUserRoleServiceImplTest {
             assertThat(count).isEqualTo(2L);
         }
 
-        @Test   
-        @DisplayName("统计用户已分配角色数时，计数为 null 按 0 处理（非引用即允许删除）")
+        @Test
+        @DisplayName("统计用户已分配角色数时，无关联角色返回 0（非引用即允许删除）")
         void shouldReturnZero_whenCountNull() {
-            // Given
-            when(sysUserRoleMapper.selectCount(any())).thenReturn(null);
+            // Given：Mapper count 查询恒返回非 null 数字，无关联角色时计数为 0
+            when(sysUserRoleMapper.countRolesByUserId(10L)).thenReturn(0L);
 
             // When
             long count = service.countByUserId(10L);

@@ -1,6 +1,5 @@
 package me.north30.erp.system.dict.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +26,6 @@ import me.north30.erp.system.dict.vo.DictTypeStatusVO;
 import me.north30.erp.system.dict.vo.DictTypeVO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 import java.util.HashMap;
 import java.util.List;
@@ -56,12 +54,7 @@ public class SysDictTypeServiceImpl implements SysDictTypeService {
     public PageResult<DictTypeVO> pageType(DictTypeQueryDTO query) {
         long pageNum = pageParamResolver.normalizePageNum(query.pageNum());
         long pageSize = pageParamResolver.normalizePageSize(query.pageSize());
-        LambdaQueryWrapper<SysDictType> wrapper = new LambdaQueryWrapper<SysDictType>()
-            .like(StringUtils.hasText(query.dictType()), SysDictType::getDictType, query.dictType())
-            .like(StringUtils.hasText(query.dictName()), SysDictType::getDictName, query.dictName())
-            .eq(query.status() != null, SysDictType::getStatus, query.status())
-            .orderByAsc(SysDictType::getId);
-        Page<SysDictType> page = sysDictTypeMapper.selectPage(new Page<>(pageNum, pageSize), wrapper);
+        Page<SysDictType> page = sysDictTypeMapper.selectPageByQuery(new Page<>(pageNum, pageSize), query);
         Map<String, Long> itemCounts = countItemsByTypes(page.getRecords());
         List<DictTypeVO> vos = page.getRecords().stream()
             .map(type -> dictConverter.toDictTypeVO(type, itemCounts.getOrDefault(type.getDictType(), 0L)))
@@ -117,9 +110,8 @@ public class SysDictTypeServiceImpl implements SysDictTypeService {
     @Override
     @Transactional(readOnly = true)
     public void requireDictTypeAvailable(String dictType) {
-        Long exists = sysDictTypeMapper.countByDictType(dictType);
-        QueryGuardUtil.requireCountZero(exists, SystemErrorCode.DICT_TYPE_EXISTS,
-            "字典类型 " + dictType + " 已存在");
+        QueryGuardUtil.requireAbsent(sysDictTypeMapper.existsByDictType(dictType),
+            SystemErrorCode.DICT_TYPE_EXISTS, "字典类型 " + dictType + " 已存在");
     }
 
     @Override

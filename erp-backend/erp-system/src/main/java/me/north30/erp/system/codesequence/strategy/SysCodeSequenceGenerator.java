@@ -1,6 +1,5 @@
 package me.north30.erp.system.codesequence.strategy;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.north30.erp.common.exception.BusinessException;
@@ -64,9 +63,7 @@ public class SysCodeSequenceGenerator implements CodeGenerator {
                 return prefix + String.format("%06d", allocated);
             }
             // ② 递增 0 行：行已存在且用尽 → 抛流水用尽；行存在但未用尽 → 种子行刚可见，回到 ① 递增
-            SysCodeSequence sequence = sysCodeSequenceMapper.selectOne(new LambdaQueryWrapper<SysCodeSequence>()
-                .eq(SysCodeSequence::getBizType, bizType)
-                .eq(SysCodeSequence::getPeriod, prefix));
+            SysCodeSequence sequence = sysCodeSequenceMapper.selectOneByBizTypeAndPeriod(bizType, prefix);
             if (sequence != null) {
                 if (sequence.getCurrentNo() != null && sequence.getCurrentNo() >= MAX_SEQUENCE_NO) {
                     throw new BusinessException(SystemErrorCode.SEQUENCE_EXHAUSTED,

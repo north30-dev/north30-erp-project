@@ -1,7 +1,5 @@
 package me.north30.erp.system.attachment.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.north30.erp.system.attachment.converter.AttachmentConverter;
@@ -62,10 +60,7 @@ public class SysAttachmentServiceImpl implements SysAttachmentService {
     @Override
     @Transactional(readOnly = true)
     public List<AttachmentVO> listByBiz(AttachmentBizQueryDTO dto) {
-        List<SysAttachment> list = sysAttachmentMapper.selectList(new LambdaQueryWrapper<SysAttachment>()
-                .eq(SysAttachment::getBizType, dto.bizType().trim())
-                .eq(SysAttachment::getBizId, dto.bizId())
-                .orderByDesc(SysAttachment::getId));
+        List<SysAttachment> list = sysAttachmentMapper.listByBiz(dto.bizType().trim(), dto.bizId());
         return list.stream().map(attachmentConverter::toAttachmentVO).toList();
     }
 

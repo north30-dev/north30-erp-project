@@ -1,6 +1,4 @@
 package me.north30.erp.system.unit.role.service.impl;
-
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.dao.OptimisticLockingFailureException;
 import me.north30.erp.common.exception.BusinessException;
@@ -115,7 +113,7 @@ class SysRoleApplicationServiceImplTest {
         @DisplayName("分页查询角色，查询成功")
         void shouldReturnPageWithDerivedUserCount_andDefaultOrderByCreateTimeDesc() {
             // Given
-            when(sysRoleMapper.selectPage(ArgumentMatchers.<Page<SysRole>>any(), any())).thenAnswer(inv -> {
+            when(sysRoleMapper.selectPageByQuery(ArgumentMatchers.<Page<SysRole>>any(), any())).thenAnswer(inv -> {
                 Page<SysRole> page = inv.getArgument(0);
                 page.setRecords(List.of(
                     RoleTestFactory.sysRole(1L, "sales", "销售专员"),
@@ -149,7 +147,7 @@ class SysRoleApplicationServiceImplTest {
             assertThat(first.userCount()).isEqualTo(2);
             assertThat(result.list().get(1).userCount()).isEqualTo(1);
             // 默认排序：id ASC（角色纯列表无展示顺序语义，08 文档阶段四）
-            verify(sysRoleMapper).selectPage(argThat((Page<SysRole> page) ->
+            verify(sysRoleMapper).selectPageByQuery(argThat((Page<SysRole> page) ->
                 page.orders().size() == 1
                     && "id".equals(page.orders().get(0).getColumn())
                     && page.orders().get(0).isAsc()), any());
@@ -212,7 +210,7 @@ class SysRoleApplicationServiceImplTest {
         @DisplayName("分页查询角色，orderBy字段为 role_code 时，按 role_code 升序排序")
         void shouldOrderAscending_whenDirectionAscAndUserCountZero() {
             // Given
-            when(sysRoleMapper.selectPage(ArgumentMatchers.<Page<SysRole>>any(), any())).thenAnswer(inv -> {
+            when(sysRoleMapper.selectPageByQuery(ArgumentMatchers.<Page<SysRole>>any(), any())).thenAnswer(inv -> {
                 Page<SysRole> page = inv.getArgument(0);
                 page.setRecords(List.of(RoleTestFactory.sysRole(1L, "sales", "销售专员")));
                 page.setTotal(1);
@@ -228,7 +226,7 @@ class SysRoleApplicationServiceImplTest {
             assertThat(result.list()).hasSize(1);
             // 无用户-角色关联时计数取默认 0
             assertThat(result.list().get(0).userCount()).isZero();
-            verify(sysRoleMapper).selectPage(argThat((Page<SysRole> page) ->
+            verify(sysRoleMapper).selectPageByQuery(argThat((Page<SysRole> page) ->
                 page.orders().size() == 1
                     && "role_code".equals(page.orders().get(0).getColumn())
                     && page.orders().get(0).isAsc()), any());
@@ -238,7 +236,7 @@ class SysRoleApplicationServiceImplTest {
         @DisplayName("分页查询角色，orderBy字段为 role_code 时，按 role_code 降序排序")
         void shouldReturnEmptyList_whenNoRolesMatch() {
             // Given
-            when(sysRoleMapper.selectPage(ArgumentMatchers.<Page<SysRole>>any(), any())).thenAnswer(inv -> {
+            when(sysRoleMapper.selectPageByQuery(ArgumentMatchers.<Page<SysRole>>any(), any())).thenAnswer(inv -> {
                 Page<SysRole> page = inv.getArgument(0);
                 page.setRecords(List.of());
                 page.setTotal(0);
@@ -417,16 +415,8 @@ class SysRoleApplicationServiceImplTest {
             assertThat(vo.id()).isEqualTo(5L);
             assertThat(vo.isDeleted()).isEqualTo(1);
             verify(sysRoleMapper).deleteById(5L);
-            verify(sysRoleMenuMapper).delete(argThat(wrapper -> {
-                LambdaQueryWrapper<SysRoleMenu> condition = (LambdaQueryWrapper<SysRoleMenu>) wrapper;
-                condition.getSqlSegment();
-                return condition.getParamNameValuePairs().containsValue(5L);
-            }));
-            verify(sysRoleDataScopeMapper).delete(argThat(wrapper -> {
-                LambdaQueryWrapper<SysRoleDataScope> condition = (LambdaQueryWrapper<SysRoleDataScope>) wrapper;
-                condition.getSqlSegment();
-                return condition.getParamNameValuePairs().containsValue(5L);
-            }));
+            verify(sysRoleMenuMapper).deleteByRoleId(5L);
+            verify(sysRoleDataScopeMapper).deleteByRoleId(5L);
         }
 
         @Test
@@ -524,11 +514,7 @@ class SysRoleApplicationServiceImplTest {
             assertThat(vo.menuIds()).containsExactly(1L, 2L, 3L);
             // 仅 1 个非空白 perms（sales:list），null 与空白均不计入
             assertThat(vo.permCount()).isEqualTo(1);
-            verify(sysRoleMenuMapper).delete(argThat(wrapper -> {
-                LambdaQueryWrapper<SysRoleMenu> condition = (LambdaQueryWrapper<SysRoleMenu>) wrapper;
-                condition.getSqlSegment();
-                return condition.getParamNameValuePairs().containsValue(5L);
-            }));
+            verify(sysRoleMenuMapper).deleteByRoleId(5L);
             verify(sysRoleMenuMapper).insert(argThat((SysRoleMenu roleMenu) ->
                 Long.valueOf(5L).equals(roleMenu.getRoleId()) && Long.valueOf(1L).equals(roleMenu.getMenuId())));
             verify(sysRoleMenuMapper).insert(argThat((SysRoleMenu roleMenu) ->
@@ -549,7 +535,7 @@ class SysRoleApplicationServiceImplTest {
             // Then
             assertThat(vo.menuIds()).isEmpty();
             assertThat(vo.permCount()).isZero();
-            verify(sysRoleMenuMapper).delete(any(LambdaQueryWrapper.class));
+            verify(sysRoleMenuMapper).deleteByRoleId(5L);
             verify(sysRoleMenuMapper, never()).insert(any(SysRoleMenu.class));
             verifyNoInteractions(sysMenuDomainService);
         }
@@ -594,7 +580,7 @@ class SysRoleApplicationServiceImplTest {
         void shouldReturnAssignedMenuIds() {
             // Given
             when(sysRoleDomainService.requireRole(5L)).thenReturn(RoleTestFactory.sysRole());
-            when(sysRoleMenuMapper.selectList(any())).thenReturn(List.of(
+            when(sysRoleMenuMapper.listByRoleId(5L)).thenReturn(List.of(
                 RoleTestFactory.sysRoleMenu(5L, 1L),
                 RoleTestFactory.sysRoleMenu(5L, 3L),
                 RoleTestFactory.sysRoleMenu(5L, 7L)));
@@ -604,11 +590,7 @@ class SysRoleApplicationServiceImplTest {
 
             // Then
             assertThat(vo.menuIds()).containsExactly(1L, 3L, 7L);
-            verify(sysRoleMenuMapper).selectList(argThat(wrapper -> {
-                LambdaQueryWrapper<SysRoleMenu> condition = (LambdaQueryWrapper<SysRoleMenu>) wrapper;
-                condition.getSqlSegment();
-                return condition.getParamNameValuePairs().containsValue(5L);
-            }));
+            verify(sysRoleMenuMapper).listByRoleId(5L);
         }
 
         @Test
@@ -616,7 +598,7 @@ class SysRoleApplicationServiceImplTest {
         void shouldReturnEmptyMenuIds_whenNoAssignment() {
             // Given
             when(sysRoleDomainService.requireRole(5L)).thenReturn(RoleTestFactory.sysRole());
-            when(sysRoleMenuMapper.selectList(any())).thenReturn(List.of());
+            when(sysRoleMenuMapper.listByRoleId(5L)).thenReturn(List.of());
 
             // When
             RoleMenuIdsVO vo = service.listRoleMenuIds(5L);
@@ -650,7 +632,7 @@ class SysRoleApplicationServiceImplTest {
         void shouldSaveScopesWithJoinedIds_andReturnListedScopes() {
             // Given
             when(sysRoleDomainService.requireRole(5L)).thenReturn(RoleTestFactory.sysRole());
-            when(sysRoleDataScopeMapper.selectList(any())).thenReturn(List.of(
+            when(sysRoleDataScopeMapper.listByRoleId(5L)).thenReturn(List.of(
                 RoleTestFactory.sysRoleDataScope("SALES_ORDER", "CREATOR", 9, "1,2", "7", 1),
                 RoleTestFactory.sysRoleDataScope("INVENTORY", "WAREHOUSE", 1, null, null, 0)));
             RoleDataScopeSaveDTO dto = new RoleDataScopeSaveDTO(List.of(
@@ -661,11 +643,7 @@ class SysRoleApplicationServiceImplTest {
             RoleDataScopeVO vo = service.saveDataScopes(5L, dto);
 
             // Then
-            verify(sysRoleDataScopeMapper).delete(argThat(wrapper -> {
-                LambdaQueryWrapper<SysRoleDataScope> condition = (LambdaQueryWrapper<SysRoleDataScope>) wrapper;
-                condition.getSqlSegment();
-                return condition.getParamNameValuePairs().containsValue(5L);
-            }));
+            verify(sysRoleDataScopeMapper).deleteByRoleId(5L);
             verify(sysRoleDataScopeMapper).insert(argThat((SysRoleDataScope scope) ->
                 Long.valueOf(5L).equals(scope.getRoleId())
                     && "SALES_ORDER".equals(scope.getBizObject())
@@ -749,7 +727,7 @@ class SysRoleApplicationServiceImplTest {
             SysRole role = RoleTestFactory.sysRole();
             role.setDataScope(9);
             when(sysRoleDomainService.requireRole(5L)).thenReturn(role);
-            when(sysRoleDataScopeMapper.selectList(any())).thenReturn(List.of(
+            when(sysRoleDataScopeMapper.listByRoleId(5L)).thenReturn(List.of(
                 RoleTestFactory.sysRoleDataScope("SALES_ORDER", "CREATOR", 9, "1, 2", null, 2),
                 RoleTestFactory.sysRoleDataScope("INVENTORY", "WAREHOUSE", 1, "", "7", 0)));
 
@@ -772,7 +750,7 @@ class SysRoleApplicationServiceImplTest {
         void shouldReturnEmptyScopes_whenNoConfigSaved() {
             // Given
             when(sysRoleDomainService.requireRole(5L)).thenReturn(RoleTestFactory.sysRole());
-            when(sysRoleDataScopeMapper.selectList(any())).thenReturn(List.of());
+            when(sysRoleDataScopeMapper.listByRoleId(5L)).thenReturn(List.of());
 
             // When
             RoleDataScopeVO vo = service.listDataScopes(5L);

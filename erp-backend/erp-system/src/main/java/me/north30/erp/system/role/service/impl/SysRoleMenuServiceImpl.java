@@ -1,6 +1,5 @@
 package me.north30.erp.system.role.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import me.north30.erp.system.role.entity.SysRoleMenu;
 import me.north30.erp.system.role.mapper.SysRoleMenuMapper;
@@ -24,11 +23,7 @@ public class SysRoleMenuServiceImpl implements SysRoleMenuService {
     @Override
     @Transactional(readOnly = true)
     public List<SysRoleMenu> listByRoleIds(Collection<Long> roleIds) {
-        if (CollectionUtils.isEmpty(roleIds)) {
-            return List.of();
-        }
-        return sysRoleMenuMapper.selectList(
-            new LambdaQueryWrapper<SysRoleMenu>().in(SysRoleMenu::getRoleId, roleIds));
+        return sysRoleMenuMapper.listByRoleIds(roleIds);
     }
 
     @Override
@@ -49,8 +44,6 @@ public class SysRoleMenuServiceImpl implements SysRoleMenuService {
     @Override
     @Transactional(readOnly = true)
     public boolean existsByMenuId(Long menuId) {
-        Long count = sysRoleMenuMapper.selectCount(
-            new LambdaQueryWrapper<SysRoleMenu>().eq(SysRoleMenu::getMenuId, menuId));
-        return count != null && count > 0;
+        return sysRoleMenuMapper.existsByMenuId(menuId);
     }
 }

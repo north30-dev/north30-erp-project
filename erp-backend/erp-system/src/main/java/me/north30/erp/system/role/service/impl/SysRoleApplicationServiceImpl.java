@@ -1,6 +1,5 @@
 package me.north30.erp.system.role.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -72,7 +71,7 @@ public class SysRoleApplicationServiceImpl implements SysRoleApplicationService 
     @Transactional(readOnly = true)
     public PageResult<RoleVO> page(RolePageQueryDTO query) {
         Page<SysRole> page = roleQueryStrategy.buildPage(query);
-        sysRoleMapper.selectPage(page, roleQueryStrategy.buildWrapper(query));
+        sysRoleMapper.selectPageByQuery(page, query);
 
         // 派生 userCount：单次 IN 查询后内存分组计数
         List<Long> roleIds = page.getRecords().stream().map(SysRole::getId).toList();

@@ -1,6 +1,5 @@
 package me.north30.erp.system.unit.dict.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import me.north30.erp.common.exception.BusinessException;
 import me.north30.erp.common.exception.CommonErrorCode;
@@ -42,6 +41,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -72,9 +72,6 @@ class SysDictItemServiceImplTest {
 
     @Captor
     private ArgumentCaptor<Page<SysDictItem>> itemPageCaptor;
-
-    @Captor
-    private ArgumentCaptor<LambdaQueryWrapper<SysDictItem>> itemWrapperCaptor;
 
     @Captor
     private ArgumentCaptor<SysDictItem> itemCaptor;
@@ -111,7 +108,7 @@ class SysDictItemServiceImplTest {
             Page<SysDictItem> page = new Page<>(1, 20);
             page.setTotal(1);
             page.setRecords(List.of(item));
-            given(sysDictItemMapper.selectPage(any(), any())).willReturn(page);
+            given(sysDictItemMapper.selectPageByQuery(any(), any(), any())).willReturn(page);
 
             // When
             var result = service.pageItem(DictTestFactory.itemQueryDTO("settlement_method", null, 1, 1, 20));
@@ -140,16 +137,13 @@ class SysDictItemServiceImplTest {
             Page<SysDictItem> page = new Page<>(1, 20);
             page.setTotal(0);
             page.setRecords(List.of());
-            given(sysDictItemMapper.selectPage(any(), any())).willReturn(page);
+            given(sysDictItemMapper.selectPageByQuery(any(), any(), eq("zh-CN"))).willReturn(page);
 
             // When
             service.pageItem(DictTestFactory.itemQueryDTO("settlement_method", null, null, 1, 20));
 
-            // Then：默认语言条件已写入查询参数（MP 条件参数在渲染 SQL 片段时才落参，需先触发渲染）
-            verify(sysDictItemMapper).selectPage(any(), itemWrapperCaptor.capture());
-            var wrapper = itemWrapperCaptor.getValue();
-            wrapper.getSqlSegment();
-            assertThat(wrapper.getParamNameValuePairs()).containsValue("zh-CN");
+            // Then：默认语言 zh-CN 应透传 Mapper 查询
+            verify(sysDictItemMapper).selectPageByQuery(any(), any(), eq("zh-CN"));
         }
 
         @Test
@@ -159,18 +153,13 @@ class SysDictItemServiceImplTest {
             Page<SysDictItem> page = new Page<>(1, 20);
             page.setTotal(0);
             page.setRecords(List.of());
-            given(sysDictItemMapper.selectPage(any(), any())).willReturn(page);
+            given(sysDictItemMapper.selectPageByQuery(any(), any(), eq("en-US"))).willReturn(page);
 
             // When
             service.pageItem(DictTestFactory.itemQueryDTO("settlement_method", "en-US", null, 1, 20));
 
-            // Then：显式语言条件已写入查询参数（渲染 SQL 片段触发落参）
-            verify(sysDictItemMapper).selectPage(any(), itemWrapperCaptor.capture());
-            var wrapper = itemWrapperCaptor.getValue();
-            wrapper.getSqlSegment();
-            var params = wrapper.getParamNameValuePairs().values();
-            assertThat(params).contains("en-US");
-            assertThat(params).doesNotContain("zh-CN");
+            // Then：显式语言透传 Mapper 查询
+            verify(sysDictItemMapper).selectPageByQuery(any(), any(), eq("en-US"));
         }
 
         @Test
@@ -194,13 +183,13 @@ class SysDictItemServiceImplTest {
             Page<SysDictItem> page = new Page<>(1, 20);
             page.setTotal(0);
             page.setRecords(List.of());
-            given(sysDictItemMapper.selectPage(any(), any())).willReturn(page);
+            given(sysDictItemMapper.selectPageByQuery(any(), any(), any())).willReturn(page);
 
             // When
             service.pageItem(DictTestFactory.itemQueryDTO("settlement_method", null, null, 0, 20));
 
             // Then
-            verify(sysDictItemMapper).selectPage(itemPageCaptor.capture(), any());
+            verify(sysDictItemMapper).selectPageByQuery(itemPageCaptor.capture(), any(), any());
             assertThat(itemPageCaptor.getValue().getCurrent()).isEqualTo(1L);
             assertThat(itemPageCaptor.getValue().getSize()).isEqualTo(20L);
         }
@@ -217,7 +206,9 @@ class SysDictItemServiceImplTest {
             var dto = DictTestFactory.itemCreateDTO("settlement_method", "现金", "CASH", null, null, null);
             given(sysDictTypeService.requireByDictType("settlement_method")).willReturn(
                 DictTestFactory.dictType(1L, "settlement_method", "结算方式", 1));
-            given(sysDictItemMapper.selectCount(any())).willReturn(0L);
+            given(sysDictItemMapper.existsByDictTypeAndItemValueAndLang("settlement_method", "CASH", "zh-CN"))
+                .willReturn(false);
+            given(sysDictItemMapper.listByDictType("settlement_method", "zh-CN")).willReturn(List.of());
             given(sysDictItemMapper.insert(any(SysDictItem.class))).willAnswer(invocation -> {
                 invocation.getArgument(0, SysDictItem.class).setId(9L);
                 return 1;
@@ -263,7 +254,8 @@ class SysDictItemServiceImplTest {
             var dto = DictTestFactory.itemCreateDTO("settlement_method", "现金", "CASH", null, 1, 1);
             given(sysDictTypeService.requireByDictType("settlement_method")).willReturn(
                 DictTestFactory.dictType(1L, "settlement_method", "结算方式", 1));
-            given(sysDictItemMapper.selectCount(any())).willReturn(1L);
+            given(sysDictItemMapper.existsByDictTypeAndItemValueAndLang("settlement_method", "CASH", "zh-CN"))
+                .willReturn(true);
 
             // When + Then
             assertThatThrownBy(() -> service.createItem(dto))
@@ -464,7 +456,8 @@ class SysDictItemServiceImplTest {
         @DisplayName("requireItemAvailable：唯一键未被占用，直接放行")
         void shouldPass_whenItemAvailable() {
             // Given
-            given(sysDictItemMapper.selectCount(any())).willReturn(0L);
+            given(sysDictItemMapper.existsByDictTypeAndItemValueAndLang("settlement_method", "CASH", "zh-CN"))
+                .willReturn(false);
 
             // When + Then（不抛异常）
             service.requireItemAvailable("settlement_method", "CASH", "zh-CN");
@@ -474,7 +467,8 @@ class SysDictItemServiceImplTest {
         @DisplayName("requireItemAvailable：唯一键已被占用，抛出 18031")
         void shouldThrow_whenItemOccupied() {
             // Given
-            given(sysDictItemMapper.selectCount(any())).willReturn(1L);
+            given(sysDictItemMapper.existsByDictTypeAndItemValueAndLang("settlement_method", "CASH", "zh-CN"))
+                .willReturn(true);
 
             // When + Then
             assertThatThrownBy(() -> service.requireItemAvailable("settlement_method", "CASH", "zh-CN"))
@@ -524,7 +518,8 @@ class SysDictItemServiceImplTest {
             SysDictItem target = DictTestFactory.dictItem(2L, "settlement_method", "银行", "BANK", "zh-CN", 20);
             SysDictItem third = DictTestFactory.dictItem(3L, "settlement_method", "票据", "NOTE", "zh-CN", 30);
             given(sysDictItemMapper.selectById(2L)).willReturn(target);
-            given(sysDictItemMapper.selectList(any())).willReturn(List.of(first, target, third));
+            given(sysDictItemMapper.listByDictTypeAndLang("settlement_method", "zh-CN"))
+                .willReturn(List.of(first, target, third));
             given(sysDictItemMapper.updateById(any(SysDictItem.class))).willReturn(1);
 
             // When
@@ -544,7 +539,8 @@ class SysDictItemServiceImplTest {
             SysDictItem first = DictTestFactory.dictItem(1L, "settlement_method", "现金", "CASH", "zh-CN", 10);
             SysDictItem target = DictTestFactory.dictItem(2L, "settlement_method", "银行", "BANK", "zh-CN", 20);
             given(sysDictItemMapper.selectById(2L)).willReturn(target);
-            given(sysDictItemMapper.selectList(any())).willReturn(List.of(first, target));
+            given(sysDictItemMapper.listByDictTypeAndLang("settlement_method", "zh-CN"))
+                .willReturn(List.of(first, target));
 
             // When + Then
             assertThatThrownBy(() -> service.moveItem(2L, new DictItemMoveDTO("down")))
@@ -565,7 +561,7 @@ class SysDictItemServiceImplTest {
                 .isInstanceOfSatisfying(BusinessException.class,
                     ex -> assertThat(ex.getCode()).isEqualTo(CommonErrorCode.NOT_FOUND.getCode()))
                 .hasMessage("字典项 99 不存在");
-            verify(sysDictItemMapper, never()).selectList(any());
+            verify(sysDictItemMapper, never()).listByDictTypeAndLang(any(), any());
         }
     }
 
@@ -581,16 +577,14 @@ class SysDictItemServiceImplTest {
                 DictTestFactory.dictType(27L, "attachment_biz_type", "附件业务类型", 1));
             SysDictItem second = DictTestFactory.dictItem(2L, "attachment_biz_type", "物料", "MATERIAL", "zh-CN", 20);
             SysDictItem first = DictTestFactory.dictItem(1L, "attachment_biz_type", "BOM 清单", "BOM", "zh-CN", 10);
-            given(sysDictItemMapper.selectList(itemWrapperCaptor.capture())).willReturn(List.of(first, second));
+            given(sysDictItemMapper.listEnabledByDictTypeAndLang("attachment_biz_type", "zh-CN"))
+                .willReturn(List.of(first, second));
 
             // When
             List<DictItemOptionVO> options = service.listEnabledOptions("attachment_biz_type", null);
 
-            // Then：lang 落参 zh-CN + status=1，VO 仅含 itemValue/itemLabel
-            var wrapper = itemWrapperCaptor.getValue();
-            wrapper.getSqlSegment();
-            var params = wrapper.getParamNameValuePairs().values();
-            assertThat(params).contains("zh-CN").contains(1);
+            // Then：缺省语言 zh-CN + 启用项查询由 Mapper default 方法承载，VO 仅含 itemValue/itemLabel
+            verify(sysDictItemMapper).listEnabledByDictTypeAndLang("attachment_biz_type", "zh-CN");
             assertThat(options).hasSize(2);
             assertThat(options.get(0).itemValue()).isEqualTo("BOM");
             assertThat(options.get(0).itemLabel()).isEqualTo("BOM 清单");
@@ -604,18 +598,14 @@ class SysDictItemServiceImplTest {
             // Given
             given(sysDictTypeService.requireByDictType("attachment_biz_type")).willReturn(
                 DictTestFactory.dictType(27L, "attachment_biz_type", "附件业务类型", 1));
-            given(sysDictItemMapper.selectList(any())).willReturn(List.of());
+            given(sysDictItemMapper.listEnabledByDictTypeAndLang("attachment_biz_type", "en-US"))
+                .willReturn(List.of());
 
             // When
             service.listEnabledOptions("attachment_biz_type", "en-US");
 
-            // Then：显式语言条件已写入查询参数（渲染 SQL 片段触发落参）
-            verify(sysDictItemMapper).selectList(itemWrapperCaptor.capture());
-            var wrapper = itemWrapperCaptor.getValue();
-            wrapper.getSqlSegment();
-            var params = wrapper.getParamNameValuePairs().values();
-            assertThat(params).contains("en-US");
-            assertThat(params).doesNotContain("zh-CN");
+            // Then：显式语言透传 Mapper 查询
+            verify(sysDictItemMapper).listEnabledByDictTypeAndLang("attachment_biz_type", "en-US");
         }
 
         @Test
@@ -631,7 +621,7 @@ class SysDictItemServiceImplTest {
                 .isInstanceOfSatisfying(BusinessException.class,
                     ex -> assertThat(ex.getCode()).isEqualTo(SystemErrorCode.DICT_TYPE_NOT_FOUND.getCode()))
                 .hasMessage("字典类型 no_such_type 不存在");
-            verify(sysDictItemMapper, never()).selectList(any());
+            verify(sysDictItemMapper, never()).listEnabledByDictTypeAndLang(any(), any());
         }
 
         @Test
@@ -646,7 +636,7 @@ class SysDictItemServiceImplTest {
                 .isInstanceOfSatisfying(BusinessException.class,
                     ex -> assertThat(ex.getCode()).isEqualTo(SystemErrorCode.DICT_TYPE_DISABLED.getCode()))
                 .hasMessage("字典类型已禁用");
-            verify(sysDictItemMapper, never()).selectList(any());
+            verify(sysDictItemMapper, never()).listEnabledByDictTypeAndLang(any(), any());
         }
     }
 
@@ -660,7 +650,8 @@ class SysDictItemServiceImplTest {
             // Given：类型存在且启用
             given(sysDictTypeService.requireByDictType("attachment_biz_type")).willReturn(
                 DictTestFactory.dictType(27L, "attachment_biz_type", "附件业务类型", 1));
-            given(sysDictItemMapper.selectCount(any())).willReturn(1L);
+            given(sysDictItemMapper.existsEnabledByDictTypeAndItemValueAndLang("attachment_biz_type", "MATERIAL", "zh-CN"))
+                .willReturn(true);
 
             // When + Then（不抛异常）
             service.requireEnabledItem("attachment_biz_type", "MATERIAL", "zh-CN");
@@ -672,7 +663,8 @@ class SysDictItemServiceImplTest {
             // Given：类型存在且启用，条件 dictType + itemValue + lang + status=1 计数为 0
             given(sysDictTypeService.requireByDictType("attachment_biz_type")).willReturn(
                 DictTestFactory.dictType(27L, "attachment_biz_type", "附件业务类型", 1));
-            given(sysDictItemMapper.selectCount(any())).willReturn(0L);
+            given(sysDictItemMapper.existsEnabledByDictTypeAndItemValueAndLang("attachment_biz_type", "FOO", "zh-CN"))
+                .willReturn(false);
 
             // When + Then
             assertThatThrownBy(() -> service.requireEnabledItem("attachment_biz_type", "FOO", null))
@@ -694,7 +686,7 @@ class SysDictItemServiceImplTest {
                 .isInstanceOfSatisfying(BusinessException.class,
                     ex -> assertThat(ex.getCode()).isEqualTo(SystemErrorCode.DICT_TYPE_DISABLED.getCode()))
                 .hasMessage("字典类型已禁用");
-            verify(sysDictItemMapper, never()).selectCount(any());
+            verify(sysDictItemMapper, never()).existsEnabledByDictTypeAndItemValueAndLang(any(), any(), any());
         }
     }
 }

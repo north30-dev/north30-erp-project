@@ -1,6 +1,5 @@
 package me.north30.erp.system.role.strategy;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.OrderItem;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import me.north30.erp.common.constant.PageConstants;
@@ -13,7 +12,7 @@ import org.springframework.stereotype.Component;
 import java.util.Set;
 
 /**
- * 角色分页查询策略：分页参数防御、排序字段白名单与查询条件构造。
+ * 角色分页参数策略：分页参数防御、排序字段白名单与排序方向解析（查询条件构造收口于 SysRoleMapper）。
  */
 @Component
 public class RoleQueryStrategy {
@@ -56,19 +55,5 @@ public class RoleQueryStrategy {
         Page<SysRole> page = new Page<>(pageNum, pageSize);
         page.addOrder(asc ? OrderItem.asc(orderBy) : OrderItem.desc(orderBy));
         return page;
-    }
-
-    /**
-     * 构造分页过滤条件（角色编码/名称模糊、状态精确）。
-     */
-    public LambdaQueryWrapper<SysRole> buildWrapper(RolePageQueryDTO query) {
-        return new LambdaQueryWrapper<SysRole>()
-            .like(hasText(query.roleCode()), SysRole::getRoleCode, query.roleCode())
-            .like(hasText(query.roleName()), SysRole::getRoleName, query.roleName())
-            .eq(query.status() != null, SysRole::getStatus, query.status());
-    }
-
-    private static boolean hasText(String value) {
-        return value != null && !value.isBlank();
     }
 }

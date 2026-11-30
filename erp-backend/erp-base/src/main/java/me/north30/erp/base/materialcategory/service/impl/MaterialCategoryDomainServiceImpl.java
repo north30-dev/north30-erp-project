@@ -61,9 +61,8 @@ public class MaterialCategoryDomainServiceImpl implements MaterialCategoryDomain
     @Override
     @Transactional(readOnly = true)
     public void requireCodeAvailable(String categoryCode) {
-        Long exists = baseMaterialCategoryMapper.selectCount(
-            new LambdaQueryWrapper<BaseMaterialCategory>().eq(BaseMaterialCategory::getCategoryCode, categoryCode));
-        if (exists != null && exists > 0) {
+        Long exists = baseMaterialCategoryMapper.countByCategoryCode(categoryCode);
+        if (exists > 0) {
             throw new BusinessException(BaseErrorCode.CATEGORY_CODE_EXISTS, "分类编码 " + categoryCode + " 已存在");
         }
     }
@@ -71,17 +70,12 @@ public class MaterialCategoryDomainServiceImpl implements MaterialCategoryDomain
     @Override
     @Transactional(readOnly = true)
     public void requireDeletable(BaseMaterialCategory category, long mountedMaterialCount) {
-        Long childCount = baseMaterialCategoryMapper.selectCount(
-            new LambdaQueryWrapper<BaseMaterialCategory>().eq(BaseMaterialCategory::getParentId, category.getId()));
-        if (childCount != null && childCount > 0) {
-            throw new BusinessException(BaseErrorCode.CATEGORY_HAS_CHILDREN,
-                "分类 " + category.getCategoryName() + " 存在下级分类，不可删除");
-        }
+        Long childCount = baseMaterialCategoryMapper.countByParentId(category.getId());
+        QueryGuardUtil.requireCountZero(childCount, 
+            BaseErrorCode.CATEGORY_HAS_CHILDREN, "分类 " + category.getCategoryName() + " 存在下级分类，不可删除");
         // 挂载物料计数由应用服务层经物料域最小接口取得后传入
-        if (mountedMaterialCount > 0) {
-            throw new BusinessException(BaseErrorCode.CATEGORY_HAS_CHILDREN,
-                "分类 " + category.getCategoryName() + " 已挂载物料，不可删除");
-        }
+        QueryGuardUtil.requireCountZero(mountedMaterialCount, 
+            BaseErrorCode.CATEGORY_HAS_CHILDREN, "分类 " + category.getCategoryName() + " 已挂载物料，不可删除");
     }
 
     @Override
@@ -104,22 +98,14 @@ public class MaterialCategoryDomainServiceImpl implements MaterialCategoryDomain
     @Override
     @Transactional(readOnly = true)
     public List<BaseMaterialCategory> listCategories(String categoryName, String categoryCode, Integer status) {
-        return baseMaterialCategoryMapper.selectList(new LambdaQueryWrapper<BaseMaterialCategory>()
-            .like(StringUtils.hasText(categoryName), BaseMaterialCategory::getCategoryName, categoryName)
-            .like(StringUtils.hasText(categoryCode), BaseMaterialCategory::getCategoryCode, categoryCode)
-            .eq(status != null, BaseMaterialCategory::getStatus, status)
-            .orderByAsc(BaseMaterialCategory::getCategorySort)
-            .orderByAsc(BaseMaterialCategory::getId));
+        return baseMaterialCategoryMapper.listSortedEnabled(categoryName, categoryCode, status);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<BaseMaterialCategory> listSiblings(Long parentId) {
         long pid = parentId == null ? ROOT_PARENT_ID : parentId;
-        return baseMaterialCategoryMapper.selectList(new LambdaQueryWrapper<BaseMaterialCategory>()
-            .eq(BaseMaterialCategory::getParentId, pid)
-            .orderByAsc(BaseMaterialCategory::getCategorySort)
-            .orderByAsc(BaseMaterialCategory::getId));
+        return baseMaterialCategoryMapper.listSortedByParentId(pid);
     }
 
     @Override
@@ -141,9 +127,8 @@ public class MaterialCategoryDomainServiceImpl implements MaterialCategoryDomain
         if (parent == null) {
             return;
         }
-        Long childCount = baseMaterialCategoryMapper.selectCount(
-            new LambdaQueryWrapper<BaseMaterialCategory>().eq(BaseMaterialCategory::getParentId, parentId));
-        parent.refreshLeafFlag(childCount != null && childCount > 0);
+        Long childCount = baseMaterialCategoryMapper.countByParentId(parentId);
+        parent.refreshLeafFlag(childCount > 0);
         baseMaterialCategoryMapper.updateById(parent);
     }
 

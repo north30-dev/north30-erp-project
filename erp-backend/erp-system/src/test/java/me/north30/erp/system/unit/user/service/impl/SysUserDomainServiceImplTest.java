@@ -53,7 +53,7 @@ class SysUserDomainServiceImplTest {
         void shouldReturnUser_whenUsernameExists() {
             // Given
             SysUser user = UserTestFactory.sysUser();
-            when(sysUserMapper.selectOne(any())).thenReturn(user);
+            when(sysUserMapper.selectOneByUsername("zhangsan")).thenReturn(user);
 
             // When
             SysUser result = service.getByUsername("zhangsan");

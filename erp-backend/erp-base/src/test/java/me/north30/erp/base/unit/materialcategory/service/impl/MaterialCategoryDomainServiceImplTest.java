@@ -93,7 +93,7 @@ class MaterialCategoryDomainServiceImplTest {
         @Test
         @DisplayName("编码已存在，抛 11007")
         void shouldThrow_whenCodeExists() {
-            given(baseMaterialCategoryMapper.selectCount(any())).willReturn(1L);
+            given(baseMaterialCategoryMapper.countByCategoryCode("01")).willReturn(1L);
 
             assertThatThrownBy(() -> service.requireCodeAvailable("01"))
                 .isInstanceOfSatisfying(BusinessException.class,
@@ -104,7 +104,7 @@ class MaterialCategoryDomainServiceImplTest {
         @Test
         @DisplayName("编码未占用，通过")
         void shouldPass_whenCodeAvailable() {
-            given(baseMaterialCategoryMapper.selectCount(any())).willReturn(0L);
+            given(baseMaterialCategoryMapper.countByCategoryCode("09")).willReturn(0L);
 
             assertThatCode(() -> service.requireCodeAvailable("09")).doesNotThrowAnyException();
         }
@@ -118,7 +118,7 @@ class MaterialCategoryDomainServiceImplTest {
         @DisplayName("存在下级分类，抛 11006（子节点分支）")
         void shouldThrow_whenHasChildren() {
             BaseMaterialCategory category = CategoryTestFactory.level1(1L, "01", "电子料", 10);
-            given(baseMaterialCategoryMapper.selectCount(any())).willReturn(2L);
+            given(baseMaterialCategoryMapper.countByParentId(1L)).willReturn(2L);
 
             assertThatThrownBy(() -> service.requireDeletable(category, 0L))
                 .isInstanceOfSatisfying(BusinessException.class,
@@ -130,7 +130,7 @@ class MaterialCategoryDomainServiceImplTest {
         @DisplayName("无下级但已挂载物料，抛 11006（物料计数由应用服务层传入）")
         void shouldThrow_whenMaterialsMounted() {
             BaseMaterialCategory category = CategoryTestFactory.level2(3L, "0103", "芯片", 1L, 10);
-            given(baseMaterialCategoryMapper.selectCount(any())).willReturn(0L);
+            given(baseMaterialCategoryMapper.countByParentId(3L)).willReturn(0L);
 
             assertThatThrownBy(() -> service.requireDeletable(category, 5L))
                 .isInstanceOfSatisfying(BusinessException.class,
@@ -142,7 +142,7 @@ class MaterialCategoryDomainServiceImplTest {
         @DisplayName("无下级且无挂载物料，通过删除校验")
         void shouldPass_whenNoChildrenAndNoMaterials() {
             BaseMaterialCategory category = CategoryTestFactory.level2(3L, "0103", "芯片", 1L, 10);
-            given(baseMaterialCategoryMapper.selectCount(any())).willReturn(0L);
+            given(baseMaterialCategoryMapper.countByParentId(3L)).willReturn(0L);
 
             assertThatCode(() -> service.requireDeletable(category, 0L)).doesNotThrowAnyException();
         }
@@ -228,7 +228,7 @@ class MaterialCategoryDomainServiceImplTest {
         @Test
         @DisplayName("同级已有排序值时取 max+10")
         void shouldReturnMaxPlusTen_whenSiblingsExist() {
-            given(baseMaterialCategoryMapper.selectList(any(LambdaQueryWrapper.class)))
+            given(baseMaterialCategoryMapper.listSortedByParentId(0L))
                 .willReturn(List.of(
                     CategoryTestFactory.level1(1L, "01", "电子料", 10),
                     CategoryTestFactory.level1(2L, "02", "结构件", 30)));
@@ -239,7 +239,7 @@ class MaterialCategoryDomainServiceImplTest {
         @Test
         @DisplayName("空同级返回首个步长 10")
         void shouldReturnTen_whenNoSiblings() {
-            given(baseMaterialCategoryMapper.selectList(any(LambdaQueryWrapper.class)))
+            given(baseMaterialCategoryMapper.listSortedByParentId(0L))
                 .willReturn(List.of());
 
             assertThat(service.nextCategorySort(0L)).isEqualTo(10);
@@ -265,7 +265,7 @@ class MaterialCategoryDomainServiceImplTest {
         void shouldSetParentLeafFalse_whenChildrenExist() {
             BaseMaterialCategory parent = CategoryTestFactory.level1(1L, "01", "电子料", 10);
             given(baseMaterialCategoryMapper.selectById(1L)).willReturn(parent);
-            given(baseMaterialCategoryMapper.selectCount(any())).willReturn(1L);
+            given(baseMaterialCategoryMapper.countByParentId(1L)).willReturn(1L);
 
             service.refreshParentLeafFlag(1L);
 
@@ -279,7 +279,7 @@ class MaterialCategoryDomainServiceImplTest {
             BaseMaterialCategory parent = CategoryTestFactory.level1(1L, "01", "电子料", 10);
             parent.setIsLeaf(Boolean.FALSE);
             given(baseMaterialCategoryMapper.selectById(1L)).willReturn(parent);
-            given(baseMaterialCategoryMapper.selectCount(any())).willReturn(0L);
+            given(baseMaterialCategoryMapper.countByParentId(1L)).willReturn(0L);
 
             service.refreshParentLeafFlag(1L);
 
@@ -331,7 +331,7 @@ class MaterialCategoryDomainServiceImplTest {
             BaseMaterialCategory target = CategoryTestFactory.level1(2L, "02", "结构件", 20);
             BaseMaterialCategory third = CategoryTestFactory.level1(3L, "03", "标准件", 30);
             given(baseMaterialCategoryMapper.selectById(2L)).willReturn(target);
-            given(baseMaterialCategoryMapper.selectList(any(LambdaQueryWrapper.class)))
+            given(baseMaterialCategoryMapper.listSortedByParentId(0L))
                 .willReturn(List.of(first, target, third));
             given(baseMaterialCategoryMapper.updateById(any(BaseMaterialCategory.class))).willReturn(1);
 
@@ -352,7 +352,7 @@ class MaterialCategoryDomainServiceImplTest {
             BaseMaterialCategory first = CategoryTestFactory.level1(1L, "01", "电子料", 10);
             BaseMaterialCategory target = CategoryTestFactory.level1(2L, "02", "结构件", 20);
             given(baseMaterialCategoryMapper.selectById(2L)).willReturn(target);
-            given(baseMaterialCategoryMapper.selectList(any(LambdaQueryWrapper.class)))
+            given(baseMaterialCategoryMapper.listSortedByParentId(0L))
                 .willReturn(List.of(first, target));
 
             assertThatThrownBy(() -> service.moveCategory(2L, false))
@@ -368,7 +368,7 @@ class MaterialCategoryDomainServiceImplTest {
             BaseMaterialCategory target = CategoryTestFactory.level1(1L, "01", "电子料", 10);
             BaseMaterialCategory second = CategoryTestFactory.level1(2L, "02", "结构件", 20);
             given(baseMaterialCategoryMapper.selectById(1L)).willReturn(target);
-            given(baseMaterialCategoryMapper.selectList(any(LambdaQueryWrapper.class)))
+            given(baseMaterialCategoryMapper.listSortedByParentId(0L))
                 .willReturn(List.of(target, second));
             given(baseMaterialCategoryMapper.updateById(any(BaseMaterialCategory.class))).willReturn(0);
 

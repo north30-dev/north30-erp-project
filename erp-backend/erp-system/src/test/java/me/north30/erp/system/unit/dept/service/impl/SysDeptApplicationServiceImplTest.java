@@ -91,7 +91,7 @@ class SysDeptApplicationServiceImplTest {
         @DisplayName("部门树查询，无部门，返回空树")
         void shouldReturnEmpty_whenNoDepts() {
             // Given
-            given(sysDeptMapper.selectList(any())).willReturn(List.of());
+            given(sysDeptMapper.listByQuery(any())).willReturn(List.of());
 
             // When
             List<DeptTreeVO> tree = service.listTree(DeptTestFactory.treeQueryDTO());
@@ -107,7 +107,7 @@ class SysDeptApplicationServiceImplTest {
             SysDept rootA = DeptTestFactory.rootDept(1L, "ORG001", "总部", 1, 2);
             SysDept rootB = DeptTestFactory.rootDept(2L, "ORG002", "华东基地", 2, 1);
             SysDept childDept = DeptTestFactory.dept(3L, "ORG003", "生产部", 1L, 4, 2, "0,1", 1);
-            given(sysDeptMapper.selectList(any())).willReturn(List.of(rootA, rootB, childDept));
+            given(sysDeptMapper.listByQuery(any())).willReturn(List.of(rootA, rootB, childDept));
 
             // When
             List<DeptTreeVO> tree = service.listTree(DeptTestFactory.treeQueryDTO());
@@ -126,7 +126,7 @@ class SysDeptApplicationServiceImplTest {
             // Given：父级组织不在结果集中（被过滤），其子节点应提升为根避免数据丢失
             SysDept orphan = DeptTestFactory.dept(5L, "ORG005", "孤儿部门", 99L, 4, 2, "0,1,99", 1);
             SysDept grandChild = DeptTestFactory.dept(6L, "ORG006", "孙级部门", 5L, 5, 3, "0,1,99,5", 1);
-            given(sysDeptMapper.selectList(any())).willReturn(List.of(orphan, grandChild));
+            given(sysDeptMapper.listByQuery(any())).willReturn(List.of(orphan, grandChild));
 
             // When
             List<DeptTreeVO> tree = service.listTree(DeptTestFactory.treeQueryDTO());

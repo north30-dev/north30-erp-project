@@ -1,18 +1,16 @@
 package me.north30.erp.system.menu.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import lombok.RequiredArgsConstructor;
 import me.north30.erp.common.exception.BusinessException;
 import me.north30.erp.common.exception.CommonErrorCode;
 import me.north30.erp.common.mybatis.BaseEntity;
+import me.north30.erp.common.util.QueryGuardUtil;
 import me.north30.erp.system.common.enums.SystemErrorCode;
 import me.north30.erp.system.menu.entity.SysMenu;
 import me.north30.erp.system.menu.mapper.SysMenuMapper;
 import me.north30.erp.system.menu.service.SysMenuDomainService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import java.util.Collection;
@@ -37,23 +35,20 @@ public class SysMenuDomainServiceImpl implements SysMenuDomainService {
     @Override
     @Transactional(readOnly = true)
     public SysMenu getByMenuName(String menuName) {
-        return sysMenuMapper.selectOne(new LambdaQueryWrapper<SysMenu>().eq(SysMenu::getMenuName, menuName));
+        return sysMenuMapper.selectOneByMenuName(menuName);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<SysMenu> listEnabled() {
-        return sysMenuMapper.selectList(new LambdaQueryWrapper<SysMenu>().eq(SysMenu::getStatus, 1));
+        return sysMenuMapper.listAllEnabled();
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<SysMenu> listSiblings(Long parentId) {
         long pid = parentId == null ? ROOT_PARENT_ID : parentId;
-        return sysMenuMapper.selectList(new LambdaQueryWrapper<SysMenu>()
-            .eq(SysMenu::getParentId, pid)
-            .orderByAsc(SysMenu::getMenuSort)
-            .orderByAsc(SysMenu::getId));
+        return sysMenuMapper.listByParentId(pid);
     }
 
     @Override
@@ -75,21 +70,13 @@ public class SysMenuDomainServiceImpl implements SysMenuDomainService {
     @Override
     @Transactional(readOnly = true)
     public List<SysMenu> listEnabledByIds(Collection<Long> ids) {
-        if (CollectionUtils.isEmpty(ids)) {
-            return List.of();
-        }
-        return sysMenuMapper.selectList(new LambdaQueryWrapper<SysMenu>()
-            .in(SysMenu::getId, ids)
-            .eq(SysMenu::getStatus, 1));
+        return sysMenuMapper.listEnabledByIds(ids);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<SysMenu> listByIds(Collection<Long> ids) {
-        if (CollectionUtils.isEmpty(ids)) {
-            return List.of();
-        }
-        return sysMenuMapper.selectByIds(ids);
+        return sysMenuMapper.listByIds(ids);
     }
 
     /**
@@ -173,10 +160,7 @@ public class SysMenuDomainServiceImpl implements SysMenuDomainService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int resetSystemMenus() {
-        return sysMenuMapper.update(null, new LambdaUpdateWrapper<SysMenu>()
-            .eq(SysMenu::getIsSystem, 1)
-            .eq(SysMenu::getStatus, 0)
-            .set(SysMenu::getStatus, 1));
+        return sysMenuMapper.updateStatusByIsSystemAndDisabled();
     }
 
     @Override
@@ -196,13 +180,8 @@ public class SysMenuDomainServiceImpl implements SysMenuDomainService {
         if (!StringUtils.hasText(perms)) {
             return;
         }
-        Long count = sysMenuMapper.selectCount(new LambdaQueryWrapper<SysMenu>()
-            .eq(SysMenu::getPerms, perms)
-            .ne(excludeId != null, SysMenu::getId, excludeId));
-        if (count != null && count > 0) {
-            throw new BusinessException(SystemErrorCode.MENU_PERMS_DUPLICATED,
-                "权限标识 " + perms + " 已存在");
-        }
+        QueryGuardUtil.requireAbsent(sysMenuMapper.existsByPermsExcludingId(perms, excludeId),
+            SystemErrorCode.MENU_PERMS_DUPLICATED, "权限标识 " + perms + " 已存在");
     }
 
     @Override

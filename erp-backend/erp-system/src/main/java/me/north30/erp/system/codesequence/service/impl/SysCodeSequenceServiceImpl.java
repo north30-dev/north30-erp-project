@@ -1,6 +1,5 @@
 package me.north30.erp.system.codesequence.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +18,6 @@ import me.north30.erp.system.codesequence.vo.CodeSequenceResetVO;
 import me.north30.erp.system.codesequence.vo.CodeSequenceVO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 import java.util.List;
 
@@ -42,12 +40,7 @@ public class SysCodeSequenceServiceImpl implements SysCodeSequenceService {
     public PageResult<CodeSequenceVO> page(CodeSequenceQueryDTO query) {
         long pageNum = pageParamResolver.normalizePageNum(query.pageNum());
         long pageSize = pageParamResolver.normalizePageSize(query.pageSize());
-        LambdaQueryWrapper<SysCodeSequence> wrapper = new LambdaQueryWrapper<SysCodeSequence>()
-            .eq(StringUtils.hasText(query.bizType()), SysCodeSequence::getBizType, query.bizType())
-            .eq(StringUtils.hasText(query.period()), SysCodeSequence::getPeriod, query.period())
-            .orderByAsc(SysCodeSequence::getBizType)
-            .orderByDesc(SysCodeSequence::getPeriod);
-        Page<SysCodeSequence> page = sysCodeSequenceMapper.selectPage(new Page<>(pageNum, pageSize), wrapper);
+        Page<SysCodeSequence> page = sysCodeSequenceMapper.selectPageByQuery(new Page<>(pageNum, pageSize), query);
         List<CodeSequenceVO> vos = page.getRecords().stream().map(codeSequenceConverter::toVO).toList();
         return PageResult.of(page.getTotal(), pageNum, pageSize, vos);
     }
@@ -55,11 +48,8 @@ public class SysCodeSequenceServiceImpl implements SysCodeSequenceService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CodeSequenceResetVO reset(CodeSequenceResetDTO dto) {
-        LambdaQueryWrapper<SysCodeSequence> wrapper = new LambdaQueryWrapper<SysCodeSequence>()
-            .eq(SysCodeSequence::getBizType, dto.bizType())
-            .eq(SysCodeSequence::getPeriod, dto.period());
-
-        SysCodeSequence sequence = QueryGuardUtil.requirePresent(sysCodeSequenceMapper.selectOne(wrapper),
+        SysCodeSequence sequence = QueryGuardUtil.requirePresent(
+            sysCodeSequenceMapper.selectOneByBizTypeAndPeriod(dto.bizType(), dto.period()),
             SystemErrorCode.SEQUENCE_NOT_FOUND,
             "编号序列 " + dto.bizType() + "/" + dto.period() + " 不存在");
 

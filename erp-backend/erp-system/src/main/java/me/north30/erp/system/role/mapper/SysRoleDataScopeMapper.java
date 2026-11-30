@@ -16,4 +16,12 @@ public interface SysRoleDataScopeMapper extends BaseMapper<SysRoleDataScope> {
             .eq(SysRoleDataScope::getRoleId, roleId));
     }
 
+    /**
+     * 按角色 ID 逻辑删除其全部数据范围配置，返回删除行数。
+     */
+    default int deleteByRoleId(Long roleId) {
+        return delete(new LambdaQueryWrapper<SysRoleDataScope>()
+            .eq(SysRoleDataScope::getRoleId, roleId));
+    }
+
 }

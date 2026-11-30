@@ -88,7 +88,7 @@ class SysCodeSequenceServiceImplTest {
             Page<SysCodeSequence> page = new Page<>(1, 20);
             page.setTotal(2);
             page.setRecords(List.of(s1, s2));
-            given(sysCodeSequenceMapper.selectPage(any(), any())).willReturn(page);
+            given(sysCodeSequenceMapper.selectPageByQuery(any(), any())).willReturn(page);
 
             // When
             PageResult<CodeSequenceVO> result = service.page(
@@ -134,13 +134,13 @@ class SysCodeSequenceServiceImplTest {
             Page<SysCodeSequence> page = new Page<>(1, 20);
             page.setTotal(0);
             page.setRecords(List.of());
-            given(sysCodeSequenceMapper.selectPage(any(), any())).willReturn(page);
+            given(sysCodeSequenceMapper.selectPageByQuery(any(), any())).willReturn(page);
 
             // When
             service.page(CodeSequenceTestFactory.queryDTO(null, null, 1, 0));
 
             // Then
-            verify(sysCodeSequenceMapper).selectPage(pageCaptor.capture(), any());
+            verify(sysCodeSequenceMapper).selectPageByQuery(pageCaptor.capture(), any());
             assertThat(pageCaptor.getValue().getCurrent()).isEqualTo(1L);
             assertThat(pageCaptor.getValue().getSize()).isEqualTo(20L);
         }
@@ -155,7 +155,7 @@ class SysCodeSequenceServiceImplTest {
         void shouldUpdateCurrentNo_whenTargetGreaterThanCurrent() {
             // Given：当前流水 5，向下重置至未使用区间起点 10
             SysCodeSequence sequence = CodeSequenceTestFactory.sequence(1L, "SALES_ORDER", "SO", "202609", 5, 4);
-            given(sysCodeSequenceMapper.selectOne(any())).willReturn(sequence);
+            given(sysCodeSequenceMapper.selectOneByBizTypeAndPeriod("SALES_ORDER", "202609")).willReturn(sequence);
             given(sysCodeSequenceMapper.updateById(any(SysCodeSequence.class))).willReturn(1);
             var dto = CodeSequenceTestFactory.resetDTO("SALES_ORDER", "202609", 10, "期初建账调整");
 
@@ -175,7 +175,7 @@ class SysCodeSequenceServiceImplTest {
         void shouldSkipUpdate_whenTargetEqualsCurrent() {
             // Given：目标值与当前值相同（幂等跳过更新）
             SysCodeSequence sequence = CodeSequenceTestFactory.sequence(1L, "SALES_ORDER", "SO", "202609", 5, 4);
-            given(sysCodeSequenceMapper.selectOne(any())).willReturn(sequence);
+            given(sysCodeSequenceMapper.selectOneByBizTypeAndPeriod("SALES_ORDER", "202609")).willReturn(sequence);
             var dto = CodeSequenceTestFactory.resetDTO("SALES_ORDER", "202609", 5, "重复提交");
 
             // When
@@ -190,7 +190,7 @@ class SysCodeSequenceServiceImplTest {
         @DisplayName("重置流水序列，目标值小于当前值抛出异常")
         void shouldThrow_whenSequenceNotFound() {
             // Given：单据类型 + 期间无对应序列
-            given(sysCodeSequenceMapper.selectOne(any())).willReturn(null);
+            given(sysCodeSequenceMapper.selectOneByBizTypeAndPeriod("SALES_ORDER", "202609")).willReturn(null);
             var dto = CodeSequenceTestFactory.resetDTO("SALES_ORDER", "202609", 10, "期初建账调整");
 
             // When + Then
@@ -206,7 +206,7 @@ class SysCodeSequenceServiceImplTest {
         void shouldThrow_whenTargetLessThanCurrent() {
             // Given：重置值 3 小于当前已用流水号 5
             SysCodeSequence sequence = CodeSequenceTestFactory.sequence(1L, "SALES_ORDER", "SO", "202609", 5, 4);
-            given(sysCodeSequenceMapper.selectOne(any())).willReturn(sequence);
+            given(sysCodeSequenceMapper.selectOneByBizTypeAndPeriod("SALES_ORDER", "202609")).willReturn(sequence);
             var dto = CodeSequenceTestFactory.resetDTO("SALES_ORDER", "202609", 3, "误操作回退");
 
             // When + Then
@@ -222,7 +222,7 @@ class SysCodeSequenceServiceImplTest {
         void shouldThrow_whenOptimisticLockConflict() {
             // Given：更新影响行数为 0（version 冲突）
             SysCodeSequence sequence = CodeSequenceTestFactory.sequence(1L, "SALES_ORDER", "SO", "202609", 5, 4);
-            given(sysCodeSequenceMapper.selectOne(any())).willReturn(sequence);
+            given(sysCodeSequenceMapper.selectOneByBizTypeAndPeriod("SALES_ORDER", "202609")).willReturn(sequence);
             given(sysCodeSequenceMapper.updateById(any(SysCodeSequence.class))).willReturn(0);
             var dto = CodeSequenceTestFactory.resetDTO("SALES_ORDER", "202609", 10, "期初建账调整");
 

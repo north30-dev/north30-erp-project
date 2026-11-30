@@ -1,6 +1,5 @@
 package me.north30.erp.system.unit.menu.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import me.north30.erp.common.exception.BusinessException;
 import me.north30.erp.common.exception.CommonErrorCode;
 import me.north30.erp.system.common.enums.SystemErrorCode;
@@ -69,9 +68,6 @@ class SysMenuApplicationServiceImplTest {
     private SysMenuApplicationServiceImpl service;
 
     @Captor
-    private ArgumentCaptor<LambdaQueryWrapper<SysMenu>> menuWrapperCaptor;
-
-    @Captor
     private ArgumentCaptor<SysMenu> menuCaptor;
 
     @BeforeAll
@@ -100,7 +96,7 @@ class SysMenuApplicationServiceImplTest {
             SysMenu menuA1 = MenuTestFactory.pageMenu(3L, "用户管理", 1L, "system/user/index", "system:user:list", 2);
             SysMenu menuA2 = MenuTestFactory.pageMenu(4L, "角色管理", 1L, "system/role/index", "system:role:list", 1);
             SysMenu button = MenuTestFactory.buttonMenu(5L, "新增用户", 3L, "system:user:create", 1);
-            given(sysMenuMapper.selectList(any())).willReturn(List.of(dirA, dirB, menuA1, menuA2, button));
+            given(sysMenuMapper.listAll(null, null, null)).willReturn(List.of(dirA, dirB, menuA1, menuA2, button));
 
             // When
             List<MenuNodeVO> tree = service.tree(MenuTestFactory.treeQueryDTO(null, null, null));
@@ -121,7 +117,7 @@ class SysMenuApplicationServiceImplTest {
         @DisplayName("组装菜单树时，无菜单记录返回空树")
         void shouldReturnEmpty_whenNoMenus() {
             // Given
-            given(sysMenuMapper.selectList(any())).willReturn(List.of());
+            given(sysMenuMapper.listAll(null, null, null)).willReturn(List.of());
 
             // When
             List<MenuNodeVO> tree = service.tree(MenuTestFactory.treeQueryDTO(null, null, null));
@@ -134,18 +130,13 @@ class SysMenuApplicationServiceImplTest {
         @DisplayName("组装菜单树时，应用查询条件（菜单名称、状态）")
         void shouldApplyQueryConditions_whenQueryHasFilters() {
             // Given：携带菜单名称与状态过滤条件
-            given(sysMenuMapper.selectList(any())).willReturn(List.of());
+            given(sysMenuMapper.listAll("系统", null, 1)).willReturn(List.of());
 
             // When
             service.tree(MenuTestFactory.treeQueryDTO("系统", null, 1));
 
-            // Then：条件值已写入查询参数（MP 条件参数在渲染 SQL 片段时才落参，需先触发渲染）
-            verify(sysMenuMapper).selectList(menuWrapperCaptor.capture());
-            LambdaQueryWrapper<SysMenu> wrapper = menuWrapperCaptor.getValue();
-            wrapper.getSqlSegment();
-            var params = wrapper.getParamNameValuePairs().values();
-            assertThat(params).anySatisfy(value -> assertThat(String.valueOf(value)).contains("系统"));
-            assertThat(params).contains(1);
+            // Then：查询条件（菜单名称、状态）已透传给 Mapper 查询方法
+            verify(sysMenuMapper).listAll("系统", null, 1);
         }
     }
 
@@ -412,7 +403,7 @@ class SysMenuApplicationServiceImplTest {
             SysMenu menu = MenuTestFactory.pageMenu(1L, "用户管理", 1L, "system/user/index", "system:user:list", 1);
             MenuUpdateDTO dto = MenuTestFactory.updateDTO(1, null, null, 1, null, null, null, null);
             given(sysMenuDomainService.requireMenu(1L)).willReturn(menu);
-            given(sysMenuMapper.selectCount(any())).willReturn(2L);
+            given(sysMenuMapper.countByParentId(1L)).willReturn(2L);
 
             // When + Then
             assertThatThrownBy(() -> service.update(1L, dto))
@@ -500,7 +491,7 @@ class SysMenuApplicationServiceImplTest {
             menu.setUpdateTime(LocalDateTime.of(2026, 9, 28, 11, 0, 0));
             MenuUpdateDTO dto = MenuTestFactory.updateDTO(2, null, null, 3, null, null, "system:user:create", null);
             given(sysMenuDomainService.requireMenu(1L)).willReturn(menu);
-            given(sysMenuMapper.selectCount(any())).willReturn(0L);
+            given(sysMenuMapper.countByParentId(1L)).willReturn(0L);
             given(sysMenuMapper.selectById(1L)).willReturn(menu);
             given(sysMenuMapper.updateById(any(SysMenu.class))).willReturn(1);
 
@@ -528,7 +519,7 @@ class SysMenuApplicationServiceImplTest {
             // Given：无子节点且未被角色引用
             SysMenu menu = MenuTestFactory.dirMenu(1L, "系统管理", 0L, 1);
             given(sysMenuDomainService.requireMenu(1L)).willReturn(menu);
-            given(sysMenuMapper.selectCount(any())).willReturn(0L);
+            given(sysMenuMapper.countByParentId(1L)).willReturn(0L);
             given(sysRoleMenuService.existsByMenuId(1L)).willReturn(false);
             given(sysMenuMapper.deleteById(1L)).willReturn(1);
 
@@ -547,7 +538,7 @@ class SysMenuApplicationServiceImplTest {
             // Given：存在子节点
             SysMenu menu = MenuTestFactory.dirMenu(1L, "系统管理", 0L, 1);
             given(sysMenuDomainService.requireMenu(1L)).willReturn(menu);
-            given(sysMenuMapper.selectCount(any())).willReturn(2L);
+            given(sysMenuMapper.countByParentId(1L)).willReturn(2L);
 
             // When + Then
             assertThatThrownBy(() -> service.delete(1L))
@@ -564,7 +555,7 @@ class SysMenuApplicationServiceImplTest {
             // Given：无子节点但已被角色引用
             SysMenu menu = MenuTestFactory.dirMenu(1L, "系统管理", 0L, 1);
             given(sysMenuDomainService.requireMenu(1L)).willReturn(menu);
-            given(sysMenuMapper.selectCount(any())).willReturn(0L);
+            given(sysMenuMapper.countByParentId(1L)).willReturn(0L);
             given(sysRoleMenuService.existsByMenuId(1L)).willReturn(true);
 
             // When + Then

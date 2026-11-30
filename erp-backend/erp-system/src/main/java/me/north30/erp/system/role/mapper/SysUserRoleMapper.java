@@ -40,8 +40,16 @@ public interface SysUserRoleMapper extends BaseMapper<SysUserRole> {
             .eq(SysUserRole::getRoleId, roleId));
     }
 
-    default Long countByUserId(Long userId) {
+    default Long countRolesByUserId(Long userId) {
         return selectCount(new LambdaQueryWrapper<SysUserRole>()
+            .eq(SysUserRole::getUserId, userId));
+    }
+
+    /**
+     * 按用户 ID 逻辑删除其全部角色关联，返回删除行数。
+     */
+    default int deleteByUserId(Long userId) {
+        return delete(new LambdaQueryWrapper<SysUserRole>()
             .eq(SysUserRole::getUserId, userId));
     }
 }

@@ -119,18 +119,18 @@ class SysDeptDomainServiceImplTest {
         @DisplayName("编码可用，正常返回")
         void shouldPass_whenCodeAvailable() {
             // Given
-            given(sysDeptMapper.selectCount(any())).willReturn(0L);
+            given(sysDeptMapper.existsByDeptCode("ORG001")).willReturn(false);
 
             // When + Then：不抛异常
             service.requireDeptCodeAvailable("ORG001");
-            verify(sysDeptMapper).selectCount(any());
+            verify(sysDeptMapper).existsByDeptCode("ORG001");
         }
 
         @Test
         @DisplayName("编码已存在，抛 18026")
         void shouldThrow_whenCodeExists() {
             // Given
-            given(sysDeptMapper.selectCount(any())).willReturn(1L);
+            given(sysDeptMapper.existsByDeptCode("ORG001")).willReturn(true);
 
             // When + Then
             assertThatThrownBy(() -> service.requireDeptCodeAvailable("ORG001"))
@@ -149,7 +149,7 @@ class SysDeptDomainServiceImplTest {
         void shouldPass_whenNoChildren() {
             // Given
             SysDept dept = DeptTestFactory.rootDept(1L, "ORG001", "总部", 1, 1);
-            given(sysDeptMapper.selectCount(any())).willReturn(0L);
+            given(sysDeptMapper.countByParentId(1L)).willReturn(0L);
 
             // When + Then：不抛异常
             service.requireDeptHasNoChildren(dept);
@@ -160,7 +160,7 @@ class SysDeptDomainServiceImplTest {
         void shouldThrow_whenHasChildren() {
             // Given
             SysDept dept = DeptTestFactory.rootDept(1L, "ORG001", "总部", 1, 1);
-            given(sysDeptMapper.selectCount(any())).willReturn(2L);
+            given(sysDeptMapper.countByParentId(1L)).willReturn(2L);
 
             // When + Then
             assertThatThrownBy(() -> service.requireDeptHasNoChildren(dept))

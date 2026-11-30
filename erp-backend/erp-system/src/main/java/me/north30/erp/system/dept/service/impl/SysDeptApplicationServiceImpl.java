@@ -1,6 +1,5 @@
 package me.north30.erp.system.dept.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.north30.erp.common.util.DateTimeFormatUtil;
@@ -23,7 +22,6 @@ import me.north30.erp.system.dept.vo.DeptStatusVO;
 import me.north30.erp.system.dept.vo.DeptTreeVO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.Map;
@@ -50,13 +48,7 @@ public class SysDeptApplicationServiceImpl implements SysDeptApplicationService 
     @Override
     @Transactional(readOnly = true)
     public List<DeptTreeVO> listTree(DeptTreeQueryDTO query) {
-        LambdaQueryWrapper<SysDept> wrapper = new LambdaQueryWrapper<SysDept>()
-            .like(StringUtils.hasText(query.deptName()), SysDept::getDeptName, query.deptName())
-            .eq(query.deptType() != null, SysDept::getDeptType, query.deptType())
-            .eq(query.status() != null, SysDept::getStatus, query.status())
-            .orderByAsc(SysDept::getDeptSort)
-            .orderByAsc(SysDept::getId);
-        return deptTreeUtil.buildTree(sysDeptMapper.selectList(wrapper));
+        return deptTreeUtil.buildTree(sysDeptMapper.listByQuery(query));
     }
 
     @Override

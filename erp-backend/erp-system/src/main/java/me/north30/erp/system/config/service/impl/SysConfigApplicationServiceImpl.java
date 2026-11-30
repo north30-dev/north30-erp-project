@@ -1,6 +1,5 @@
 package me.north30.erp.system.config.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import me.north30.erp.common.exception.CommonErrorCode;
@@ -25,7 +24,6 @@ import me.north30.erp.system.common.vo.DeleteResultVO;
 import me.north30.erp.system.common.vo.MutationVO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
@@ -50,13 +48,7 @@ public class SysConfigApplicationServiceImpl implements SysConfigApplicationServ
     public PageResult<ConfigVO> page(ConfigQueryDTO dto) {
         long pageNum = pageParamResolver.normalizePageNum(dto.pageNum());
         long pageSize = pageParamResolver.normalizePageSize(dto.pageSize());
-        LambdaQueryWrapper<SysConfig> wrapper = new LambdaQueryWrapper<SysConfig>()
-            .like(StringUtils.hasText(dto.configKey()), SysConfig::getConfigKey, dto.configKey())
-            .like(StringUtils.hasText(dto.configName()), SysConfig::getConfigName, dto.configName())
-            .eq(StringUtils.hasText(dto.configGroup()), SysConfig::getConfigGroup, dto.configGroup())
-            .eq(dto.status() != null, SysConfig::getStatus, dto.status())
-            .orderByAsc(SysConfig::getId);
-        Page<SysConfig> page = sysConfigMapper.selectPage(new Page<>(pageNum, pageSize), wrapper);
+        Page<SysConfig> page = sysConfigMapper.selectPageByQuery(new Page<>(pageNum, pageSize), dto);
         List<ConfigVO> vos = page.getRecords().stream().map(configConverter::toConfigVO).toList();
         return PageResult.of(page.getTotal(), pageNum, pageSize, vos);
     }
@@ -66,8 +58,7 @@ public class SysConfigApplicationServiceImpl implements SysConfigApplicationServ
     public MutationVO create(ConfigCreateDTO dto) {
         SysConfig config = configConverter.createConfig(dto);
         config.validateValue(objectMapper);
-        Long exists = sysConfigMapper.countByConfigKey(dto.configKey());
-        QueryGuardUtil.requireCountZero(exists,
+        QueryGuardUtil.requireAbsent(sysConfigMapper.existsByConfigKey(dto.configKey()),
             CommonErrorCode.DUPLICATE_KEY, "参数键 " + dto.configKey() + " 已存在，请检查后重试");
         config.applyCreateDefault();
         sysConfigMapper.insert(config);

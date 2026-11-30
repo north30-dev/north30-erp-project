@@ -97,7 +97,7 @@ class SysConfigApplicationServiceImplTest {
             Page<SysConfig> page = new Page<>(1, 20);
             page.setTotal(2);
             page.setRecords(List.of(c1, c2));
-            given(sysConfigMapper.selectPage(any(), any())).willReturn(page);
+            given(sysConfigMapper.selectPageByQuery(any(), any())).willReturn(page);
 
             // When
             PageResult<ConfigVO> result = service.page(ConfigTestFactory.queryDTO(null, null, null, null, 1, 20));
@@ -141,13 +141,13 @@ class SysConfigApplicationServiceImplTest {
             Page<SysConfig> page = new Page<>(1, 20);
             page.setTotal(0);
             page.setRecords(List.of());
-            given(sysConfigMapper.selectPage(any(), any())).willReturn(page);
+            given(sysConfigMapper.selectPageByQuery(any(), any())).willReturn(page);
 
             // When
             service.page(ConfigTestFactory.queryDTO(null, null, null, null, 0, 20));
 
             // Then
-            verify(sysConfigMapper).selectPage(pageCaptor.capture(), any());
+            verify(sysConfigMapper).selectPageByQuery(pageCaptor.capture(), any());
             assertThat(pageCaptor.getValue().getCurrent()).isEqualTo(1L);
             assertThat(pageCaptor.getValue().getSize()).isEqualTo(20L);
         }
@@ -163,7 +163,7 @@ class SysConfigApplicationServiceImplTest {
             // Given：值类型 1-字符串不做格式校验，isSystem/status 缺省触发默认值
             var dto = ConfigTestFactory.createDTO("inventory.stagnant.days", "滞销天数阈值", "90",
                 1, "INVENTORY", null, null, "库存域参数");
-            given(sysConfigMapper.selectCount(any())).willReturn(0L);
+            given(sysConfigMapper.existsByConfigKey("inventory.stagnant.days")).willReturn(false);
             given(sysConfigMapper.insert(any(SysConfig.class))).willAnswer(invocation -> {
                 invocation.getArgument(0, SysConfig.class).setId(7L);
                 return 1;
@@ -192,7 +192,7 @@ class SysConfigApplicationServiceImplTest {
         void shouldAcceptBooleanValueIgnoreCase_whenValueTypeBoolean() {
             // Given：值类型 3-布尔，TRUE 大写合法（equalsIgnoreCase 分支）
             var dto = ConfigTestFactory.createDTO("sales.enabled", "销售启用", "TRUE", 3, "SALES", 0, 1, null);
-            given(sysConfigMapper.selectCount(any())).willReturn(0L);
+            given(sysConfigMapper.existsByConfigKey("sales.enabled")).willReturn(false);
             given(sysConfigMapper.insert(any(SysConfig.class))).willAnswer(invocation -> {
                 invocation.getArgument(0, SysConfig.class).setId(8L);
                 return 1;
@@ -214,7 +214,7 @@ class SysConfigApplicationServiceImplTest {
             var dto = ConfigTestFactory.createDTO("purchase.rule", "采购规则", "{\"threshold\":90}",
                 4, "PURCHASE", 0, 1, null);
             given(objectMapper.readTree("{\"threshold\":90}")).willReturn(null);
-            given(sysConfigMapper.selectCount(any())).willReturn(0L);
+            given(sysConfigMapper.existsByConfigKey("purchase.rule")).willReturn(false);
             given(sysConfigMapper.insert(any(SysConfig.class))).willAnswer(invocation -> {
                 invocation.getArgument(0, SysConfig.class).setId(9L);
                 return 1;
@@ -235,7 +235,7 @@ class SysConfigApplicationServiceImplTest {
             // Given：参数键已存在（计数大于 0）
             var dto = ConfigTestFactory.createDTO("inventory.stagnant.days", "滞销天数阈值", "90",
                 2, "INVENTORY", 0, 1, null);
-            given(sysConfigMapper.selectCount(any())).willReturn(1L);
+            given(sysConfigMapper.existsByConfigKey("inventory.stagnant.days")).willReturn(true);
 
             // When + Then
             assertThatThrownBy(() -> service.create(dto))

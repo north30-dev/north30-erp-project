@@ -6,8 +6,6 @@ import java.nio.file.Path;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.north30.erp.common.exception.BusinessException;
@@ -85,9 +83,7 @@ public class FileValidStrategy {
     public void validateAttachmentCount(String bizType, Long bizId) {
         long maxCountPerBiz = sysConfigDomainService.longValue(AttachmentConfigKeys.MAX_COUNT_PER_BIZ,
             AttachmentConfigKeys.DEFAULT_MAX_COUNT_PER_BIZ);
-        Long count = sysAttachmentMapper.selectCount(new LambdaQueryWrapper<SysAttachment>()
-            .eq(SysAttachment::getBizType, bizType)
-            .eq(SysAttachment::getBizId, bizId));
+        Long count = sysAttachmentMapper.countByBiz(bizType, bizId);
         if (count != null && count >= maxCountPerBiz) {
             throw new BusinessException(CommonErrorCode.ATTACHMENT_COUNT_EXCEEDED,
                 "附件数量超出上限（单据最多 " + maxCountPerBiz + " 个附件）");

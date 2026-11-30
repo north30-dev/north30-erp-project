@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
 import me.north30.erp.common.exception.BusinessException;
+import me.north30.erp.common.util.QueryGuardUtil;
 import me.north30.erp.system.common.enums.SystemErrorCode;
 import me.north30.erp.system.dept.entity.SysDept;
 import me.north30.erp.system.dept.mapper.SysDeptMapper;
@@ -17,8 +18,6 @@ import me.north30.erp.system.user.service.SysUserDomainService;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 
 /**
  * 组织/部门服务实现。
@@ -63,10 +62,8 @@ public class SysDeptDomainServiceImpl implements SysDeptDomainService {
     @Override
     @Transactional(readOnly = true)
     public void requireDeptCodeAvailable(String deptCode) {
-        Long exists = sysDeptMapper.countByDeptCode(deptCode);
-        if (exists > 0) {
-            throw new BusinessException(SystemErrorCode.DEPT_CODE_EXISTS, "组织编码 " + deptCode + " 已存在");
-        }
+        QueryGuardUtil.requireAbsent(sysDeptMapper.existsByDeptCode(deptCode),
+            SystemErrorCode.DEPT_CODE_EXISTS, "组织编码 " + deptCode + " 已存在");
     }
 
     @Override
@@ -93,10 +90,7 @@ public class SysDeptDomainServiceImpl implements SysDeptDomainService {
     @Transactional(readOnly = true)
     public List<SysDept> listSiblings(Long parentId) {
         long pid = parentId == null ? ROOT_PARENT_ID : parentId;
-        return sysDeptMapper.selectList(new LambdaQueryWrapper<SysDept>()
-            .eq(SysDept::getParentId, pid)
-            .orderByAsc(SysDept::getDeptSort)
-            .orderByAsc(SysDept::getId));
+        return sysDeptMapper.listByParentId(pid);
     }
 
     @Override

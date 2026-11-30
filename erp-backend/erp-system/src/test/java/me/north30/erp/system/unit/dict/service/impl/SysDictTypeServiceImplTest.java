@@ -98,7 +98,7 @@ class SysDictTypeServiceImplTest {
             Page<SysDictType> page = new Page<>(1, 20);
             page.setTotal(2);
             page.setRecords(List.of(typeA, typeB));
-            given(sysDictTypeMapper.selectPage(any(), any())).willReturn(page);
+            given(sysDictTypeMapper.selectPageByQuery(any(), any())).willReturn(page);
             given(sysDictItemMapper.selectMaps(any(QueryWrapper.class))).willReturn(
                 List.of(Map.of("dict_type", "settlement_method", "cnt", 3)));
 
@@ -125,7 +125,7 @@ class SysDictTypeServiceImplTest {
             Page<SysDictType> page = new Page<>(1, 20);
             page.setTotal(0);
             page.setRecords(List.of());
-            given(sysDictTypeMapper.selectPage(any(), any())).willReturn(page);
+            given(sysDictTypeMapper.selectPageByQuery(any(), any())).willReturn(page);
 
             // When
             var result = service.pageType(DictTestFactory.typeQueryDTO(null, null, null, 1, 20));
@@ -157,13 +157,13 @@ class SysDictTypeServiceImplTest {
             Page<SysDictType> page = new Page<>(1, 20);
             page.setTotal(0);
             page.setRecords(List.of());
-            given(sysDictTypeMapper.selectPage(any(), any())).willReturn(page);
+            given(sysDictTypeMapper.selectPageByQuery(any(), any())).willReturn(page);
 
             // When
             service.pageType(DictTestFactory.typeQueryDTO(null, null, null, 0, 20));
 
             // Then
-            verify(sysDictTypeMapper).selectPage(typePageCaptor.capture(), any());
+            verify(sysDictTypeMapper).selectPageByQuery(typePageCaptor.capture(), any());
             assertThat(typePageCaptor.getValue().getCurrent()).isEqualTo(1L);
             assertThat(typePageCaptor.getValue().getSize()).isEqualTo(20L);
         }
@@ -178,7 +178,7 @@ class SysDictTypeServiceImplTest {
         void shouldInsertWithDefaults_whenTypeNotExists() {
             // Given：status 为空触发默认启用
             var dto = DictTestFactory.typeCreateDTO("settlement_method", "结算方式", null, "收付款方式");
-            given(sysDictTypeMapper.selectCount(any())).willReturn(0L);
+            given(sysDictTypeMapper.existsByDictType("settlement_method")).willReturn(false);
             given(sysDictTypeMapper.insert(any(SysDictType.class))).willAnswer(invocation -> {
                 invocation.getArgument(0, SysDictType.class).setId(7L);
                 return 1;
@@ -202,7 +202,7 @@ class SysDictTypeServiceImplTest {
         void shouldThrow_whenDictTypeExists() {
             // Given
             var dto = DictTestFactory.typeCreateDTO("settlement_method", "结算方式", 1, null);
-            given(sysDictTypeMapper.selectCount(any())).willReturn(1L);
+            given(sysDictTypeMapper.existsByDictType("settlement_method")).willReturn(true);
 
             // When + Then
             assertThatThrownBy(() -> service.createType(dto))
@@ -280,7 +280,7 @@ class SysDictTypeServiceImplTest {
             // Given：类型下无字典项
             SysDictType type = DictTestFactory.dictType(1L, "settlement_method", "结算方式", 1);
             given(sysDictTypeMapper.selectById(1L)).willReturn(type);
-            given(sysDictItemMapper.selectCount(any())).willReturn(0L);
+            given(sysDictItemMapper.countByDictType("settlement_method")).willReturn(0L);
             given(sysDictTypeMapper.deleteById(1L)).willReturn(1);
 
             // When
@@ -298,7 +298,7 @@ class SysDictTypeServiceImplTest {
             // Given：类型下存在字典项
             SysDictType type = DictTestFactory.dictType(1L, "settlement_method", "结算方式", 1);
             given(sysDictTypeMapper.selectById(1L)).willReturn(type);
-            given(sysDictItemMapper.selectCount(any())).willReturn(5L);
+            given(sysDictItemMapper.countByDictType("settlement_method")).willReturn(5L);
 
             // When + Then
             assertThatThrownBy(() -> service.deleteType(1L))
@@ -418,7 +418,7 @@ class SysDictTypeServiceImplTest {
         @DisplayName("requireDictTypeAvailable：编码未被占用，直接放行")
         void shouldPass_whenDictTypeAvailable() {
             // Given
-            given(sysDictTypeMapper.selectCount(any())).willReturn(0L);
+            given(sysDictTypeMapper.existsByDictType("settlement_method")).willReturn(false);
 
             // When + Then（不抛异常）
             service.requireDictTypeAvailable("settlement_method");
@@ -428,7 +428,7 @@ class SysDictTypeServiceImplTest {
         @DisplayName("requireDictTypeAvailable：编码已被占用，抛出 18029")
         void shouldThrow_whenDictTypeOccupied() {
             // Given
-            given(sysDictTypeMapper.selectCount(any())).willReturn(2L);
+            given(sysDictTypeMapper.existsByDictType("settlement_method")).willReturn(true);
 
             // When + Then
             assertThatThrownBy(() -> service.requireDictTypeAvailable("settlement_method"))
@@ -470,7 +470,7 @@ class SysDictTypeServiceImplTest {
         void shouldReturnEntity_whenDictTypeExists() {
             // Given
             SysDictType type = DictTestFactory.dictType(1L, "settlement_method", "结算方式", 1);
-            given(sysDictTypeMapper.selectOne(any(LambdaQueryWrapper.class))).willReturn(type);
+            given(sysDictTypeMapper.selectOneByDictType("settlement_method")).willReturn(type);
 
             // When
             SysDictType result = service.requireByDictType("settlement_method");
@@ -484,7 +484,7 @@ class SysDictTypeServiceImplTest {
         @DisplayName("requireByDictType：类型编码不存在，抛出 18028")
         void shouldThrow_whenDictTypeMissing() {
             // Given
-            given(sysDictTypeMapper.selectOne(any(LambdaQueryWrapper.class))).willReturn(null);
+            given(sysDictTypeMapper.selectOneByDictType("not_exist")).willReturn(null);
 
             // When + Then
             assertThatThrownBy(() -> service.requireByDictType("not_exist"))

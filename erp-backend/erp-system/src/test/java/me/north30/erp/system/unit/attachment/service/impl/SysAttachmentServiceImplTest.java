@@ -128,7 +128,7 @@ class SysAttachmentServiceImplTest {
         void shouldUploadAndInsert_whenValidFile() throws IOException {
             // Given：合法 PDF 文件，当前无登录上下文，业务附件数量未达上限
             MultipartFile file = AttachmentTestFactory.file("报价单.pdf", 1024L);
-            given(sysAttachmentMapper.selectCount(any())).willReturn(0L);
+            given(sysAttachmentMapper.countByBiz("PURCHASE_RECEIPT", 1L)).willReturn(0L);
             given(sysAttachmentMapper.insert(any(SysAttachment.class))).willAnswer(invocation -> {
                 invocation.getArgument(0, SysAttachment.class).setId(100L);
                 return 1;
@@ -162,7 +162,7 @@ class SysAttachmentServiceImplTest {
             // Given：当前登录用户 alice
             loginAs("alice");
             MultipartFile file = AttachmentTestFactory.file("报价单.pdf", 1024L);
-            given(sysAttachmentMapper.selectCount(any())).willReturn(0L);
+            given(sysAttachmentMapper.countByBiz("PURCHASE_RECEIPT", 1L)).willReturn(0L);
             given(sysAttachmentMapper.insert(any(SysAttachment.class))).willAnswer(invocation -> {
                 invocation.getArgument(0, SysAttachment.class).setId(101L);
                 return 1;
@@ -225,7 +225,7 @@ class SysAttachmentServiceImplTest {
         void shouldThrow_whenCountExceeded() {
             // Given：业务对象已有 20 个附件（达到兜底上限；配置 mock 未打桩返回 null → 回落 20）
             MultipartFile file = AttachmentTestFactory.fileNamed("报价单.pdf");
-            given(sysAttachmentMapper.selectCount(any())).willReturn(20L);
+            given(sysAttachmentMapper.countByBiz("PURCHASE_RECEIPT", 1L)).willReturn(20L);
 
             // When + Then
             assertThatThrownBy(() -> service.upload(file, new AttachmentBizQueryDTO("PURCHASE_RECEIPT", 1L, null)))
@@ -258,7 +258,7 @@ class SysAttachmentServiceImplTest {
             // Given：DB 配置数量上限 2 个，业务对象已有 2 个附件
             MultipartFile file = AttachmentTestFactory.fileNamed("报价单.pdf");
             given(sysConfigDomainService.longValue(AttachmentConfigKeys.MAX_COUNT_PER_BIZ, 20L)).willReturn(2L);
-            given(sysAttachmentMapper.selectCount(any())).willReturn(2L);
+            given(sysAttachmentMapper.countByBiz("PURCHASE_RECEIPT", 1L)).willReturn(2L);
 
             // When + Then：错误文案携带配置值而非硬编码 20
             assertThatThrownBy(() -> service.upload(file, new AttachmentBizQueryDTO("PURCHASE_RECEIPT", 1L, null)))
@@ -274,7 +274,7 @@ class SysAttachmentServiceImplTest {
         void shouldSanitizePathTraversalInFileName() {
             // Given：原始文件名携带路径穿越片段
             MultipartFile file = AttachmentTestFactory.file("..\\..\\secret\\报价单.pdf", 10L);
-            given(sysAttachmentMapper.selectCount(any())).willReturn(0L);
+            given(sysAttachmentMapper.countByBiz("PURCHASE_RECEIPT", 1L)).willReturn(0L);
             given(sysAttachmentMapper.insert(any(SysAttachment.class))).willAnswer(invocation -> {
                 invocation.getArgument(0, SysAttachment.class).setId(102L);
                 return 1;
@@ -296,7 +296,7 @@ class SysAttachmentServiceImplTest {
         void shouldThrowSystemError_whenWriteFails() throws IOException {
             // Given：写盘抛出 IOException
             MultipartFile file = AttachmentTestFactory.file("报价单.pdf", 10L);
-            given(sysAttachmentMapper.selectCount(any())).willReturn(0L);
+            given(sysAttachmentMapper.countByBiz("PURCHASE_RECEIPT", 1L)).willReturn(0L);
             willThrow(new IOException("disk full")).given(file).transferTo(any(Path.class));
 
             // When + Then：写盘失败转系统错误且不落库
@@ -339,7 +339,7 @@ class SysAttachmentServiceImplTest {
                 "报价单.pdf", "202609/aaa.pdf", "PDF", 100L, "admin", 0);
             SysAttachment a2 = AttachmentTestFactory.attachment(4L, "PURCHASE_RECEIPT", 1L, "PR202609001",
                 "验收单.pdf", "202609/bbb.pdf", "PDF", 200L, "alice", 0);
-            given(sysAttachmentMapper.selectList(any())).willReturn(List.of(a1, a2));
+            given(sysAttachmentMapper.listByBiz("PURCHASE_RECEIPT", 1L)).willReturn(List.of(a1, a2));
 
             // When
             List<AttachmentVO> vos = service.listByBiz(new AttachmentBizQueryDTO("PURCHASE_RECEIPT", 1L, null));

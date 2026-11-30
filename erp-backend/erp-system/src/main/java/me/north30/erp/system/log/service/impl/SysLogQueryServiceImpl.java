@@ -1,6 +1,5 @@
 package me.north30.erp.system.log.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,7 +22,6 @@ import me.north30.erp.system.log.vo.LoginLogVO;
 import me.north30.erp.system.common.util.PageParamResolver;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -48,27 +46,11 @@ public class SysLogQueryServiceImpl implements SysLogQueryService {
     public PageResult<AuditLogVO> pageAuditLogs(AuditLogQueryDTO query) {
         long pageNum = pageParamResolver.normalizePageNumStrict(query.pageNum());
         long pageSize = pageParamResolver.normalizePageSizeStrict(query.pageSize());
-        // 分页列表裁剪掉 before_json/after_json 大字段，仅详情接口返回
-        LambdaQueryWrapper<SysAuditLog> wrapper = new LambdaQueryWrapper<SysAuditLog>()
-            .select(SysAuditLog::getId, SysAuditLog::getModule, SysAuditLog::getBizType,
-                SysAuditLog::getBizCode, SysAuditLog::getOperateType, SysAuditLog::getOperateDesc,
-                SysAuditLog::getOperateBy, SysAuditLog::getOperateTime, SysAuditLog::getOperateIp,
-                SysAuditLog::getRequestUri, SysAuditLog::getRequestMethod, SysAuditLog::getResultStatus,
-                SysAuditLog::getErrorCode, SysAuditLog::getErrorMessage, SysAuditLog::getCostTime,
-                SysAuditLog::getTraceId)
-            .like(StringUtils.hasText(query.bizCode()), SysAuditLog::getBizCode, query.bizCode())
-            .eq(StringUtils.hasText(query.module()), SysAuditLog::getModule, query.module())
-            .eq(StringUtils.hasText(query.bizType()), SysAuditLog::getBizType, query.bizType())
-            .eq(StringUtils.hasText(query.operateType()), SysAuditLog::getOperateType, query.operateType())
-            .like(StringUtils.hasText(query.operateBy()), SysAuditLog::getOperateBy, query.operateBy())
-            .eq(query.resultStatus() != null, SysAuditLog::getResultStatus, query.resultStatus())
-            .orderByDesc(SysAuditLog::getOperateTime)
-            .orderByDesc(SysAuditLog::getId);
+        // 时间区间起点含、终点不含；分页列表裁剪掉 before_json/after_json 大字段的显式列清单在 Mapper 内
         LocalDateTime timeStart = DateTimeFormatUtil.parseQueryTime(query.startTime(), false);
         LocalDateTime timeEnd = DateTimeFormatUtil.parseQueryTime(query.endTime(), true);
-        wrapper.ge(timeStart != null, SysAuditLog::getOperateTime, timeStart)
-            .lt(timeEnd != null, SysAuditLog::getOperateTime, timeEnd);
-        Page<SysAuditLog> page = sysAuditLogMapper.selectPage(new Page<>(pageNum, pageSize), wrapper);
+        Page<SysAuditLog> page = sysAuditLogMapper.selectPageByQuery(new Page<>(pageNum, pageSize), query,
+            timeStart, timeEnd);
         List<AuditLogVO> list = page.getRecords().stream().map(auditLogConverter::toVO).toList();
         return PageResult.of(page.getTotal(), pageNum, pageSize, list);
     }
@@ -87,17 +69,11 @@ public class SysLogQueryServiceImpl implements SysLogQueryService {
     public PageResult<LoginLogVO> pageLoginLogs(LoginLogQueryDTO query) {
         long pageNum = pageParamResolver.normalizePageNumStrict(query.pageNum());
         long pageSize = pageParamResolver.normalizePageSizeStrict(query.pageSize());
-        LambdaQueryWrapper<SysLoginLog> wrapper = new LambdaQueryWrapper<SysLoginLog>()
-            .like(StringUtils.hasText(query.username()), SysLoginLog::getUsername, query.username())
-            .eq(query.loginType() != null, SysLoginLog::getLoginType, query.loginType())
-            .eq(query.resultStatus() != null, SysLoginLog::getResultStatus, query.resultStatus())
-            .orderByDesc(SysLoginLog::getLoginTime)
-            .orderByDesc(SysLoginLog::getId);
+        // 时间区间起点含、终点不含
         LocalDateTime timeStart = DateTimeFormatUtil.parseQueryTime(query.startTime(), false);
         LocalDateTime timeEnd = DateTimeFormatUtil.parseQueryTime(query.endTime(), true);
-        wrapper.ge(timeStart != null, SysLoginLog::getLoginTime, timeStart)
-            .lt(timeEnd != null, SysLoginLog::getLoginTime, timeEnd);
-        Page<SysLoginLog> page = sysLoginLogMapper.selectPage(new Page<>(pageNum, pageSize), wrapper);
+        Page<SysLoginLog> page = sysLoginLogMapper.selectPageByQuery(new Page<>(pageNum, pageSize), query,
+            timeStart, timeEnd);
         List<LoginLogVO> list = page.getRecords().stream().map(loginLogConverter::toVO).toList();
         return PageResult.of(page.getTotal(), pageNum, pageSize, list);
     }

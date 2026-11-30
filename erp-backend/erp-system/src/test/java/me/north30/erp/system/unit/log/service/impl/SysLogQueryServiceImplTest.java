@@ -1,6 +1,5 @@
 package me.north30.erp.system.unit.log.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import me.north30.erp.common.exception.BusinessException;
 import me.north30.erp.common.exception.CommonErrorCode;
@@ -35,12 +34,13 @@ import me.north30.erp.system.config.service.SysConfigDomainService;
 import me.north30.erp.system.log.strategy.AuditLogDiffStrategy;
 
 import java.time.LocalDateTime;
-import java.util.Collection;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -76,9 +76,6 @@ class SysLogQueryServiceImplTest {
     @Captor
     private ArgumentCaptor<Page<SysAuditLog>> auditPageCaptor;
 
-    @Captor
-    private ArgumentCaptor<LambdaQueryWrapper<SysAuditLog>> auditWrapperCaptor;
-
     @BeforeAll
     static void initMpTableInfo() {
         // 分页内部构建 LambdaQueryWrapper，需预先注册实体列缓存
@@ -92,7 +89,7 @@ class SysLogQueryServiceImplTest {
         Page<SysAuditLog> page = new Page<>(1, 20);
         page.setTotal(total);
         page.setRecords(entity == null ? List.of() : List.of(entity));
-        given(sysAuditLogMapper.selectPage(any(), any())).willReturn(page);
+        given(sysAuditLogMapper.selectPageByQuery(any(), any(), any(), any())).willReturn(page);
         if (entity != null) {
             given(auditLogConverter.toVO(entity)).willReturn(vo);
         }
@@ -115,20 +112,16 @@ class SysLogQueryServiceImplTest {
             // When
             PageResult<AuditLogVO> result = service.pageAuditLogs(query);
 
-            // Then：分页字段透传，过滤字段与时间边界正确展开
+            // Then：分页字段透传，过滤字段随 DTO 透传，时间边界正确展开（起点含、终点右开 +1 天）
             assertThat(result.total()).isEqualTo(1L);
             assertThat(result.pageNum()).isEqualTo(2L);
             assertThat(result.pageSize()).isEqualTo(50L);
             assertThat(result.pages()).isEqualTo(1L);
             assertThat(result.list()).containsExactly(vo);
-            verify(sysAuditLogMapper).selectPage(auditPageCaptor.capture(), auditWrapperCaptor.capture());
+            verify(sysAuditLogMapper).selectPageByQuery(auditPageCaptor.capture(), eq(query),
+                eq(LocalDateTime.of(2026, 9, 1, 0, 0, 0)), eq(LocalDateTime.of(2026, 9, 29, 0, 0, 0)));
             assertThat(auditPageCaptor.getValue().getCurrent()).isEqualTo(2L);
             assertThat(auditPageCaptor.getValue().getSize()).isEqualTo(50L);
-            // 触发 SQL 片段渲染，MP 条件参数为懒填充
-            auditWrapperCaptor.getValue().getSqlSegment();
-            Collection<Object> paramValues = auditWrapperCaptor.getValue().getParamNameValuePairs().values();
-            assertThat(paramValues).contains("%PO2026%", "PURCHASE", "PURCHASE_ORDER", "UPDATE", "%admin%", 0,
-                LocalDateTime.of(2026, 9, 1, 0, 0, 0), LocalDateTime.of(2026, 9, 29, 0, 0, 0));
         }
 
         @Test
@@ -145,10 +138,8 @@ class SysLogQueryServiceImplTest {
             // Then
             assertThat(result.list()).isEmpty();
             assertThat(result.total()).isZero();
-            verify(sysAuditLogMapper).selectPage(any(), auditWrapperCaptor.capture());
-            auditWrapperCaptor.getValue().getSqlSegment();
-            assertThat(auditWrapperCaptor.getValue().getParamNameValuePairs().values())
-                .contains(LocalDateTime.of(2026, 9, 1, 8, 30, 15));
+            verify(sysAuditLogMapper).selectPageByQuery(any(), any(),
+                eq(LocalDateTime.of(2026, 9, 1, 8, 30, 15)), isNull());
         }
 
         @Test
@@ -302,7 +293,7 @@ class SysLogQueryServiceImplTest {
             Page<SysLoginLog> page = new Page<>(1, 20);
             page.setTotal(1);
             page.setRecords(List.of(loginLog));
-            given(sysLoginLogMapper.selectPage(any(), any())).willReturn(page);
+            given(sysLoginLogMapper.selectPageByQuery(any(), any(), any(), any())).willReturn(page);
             given(loginLogConverter.toVO(loginLog)).willReturn(new LoginLogVO(
                 loginLog.getId(), loginLog.getUserId(), loginLog.getUsername(), loginLog.getLoginType(),
                 loginLog.getLoginTime(), loginLog.getLoginIp(), loginLog.getUserAgent(),

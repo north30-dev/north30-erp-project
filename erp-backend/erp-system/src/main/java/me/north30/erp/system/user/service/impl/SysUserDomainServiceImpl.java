@@ -31,7 +31,7 @@ public class SysUserDomainServiceImpl implements SysUserDomainService {
     @Override
     @Transactional(readOnly = true)
     public SysUser getByUsername(String username) {
-        return sysUserMapper.selectByUsername(username);
+        return sysUserMapper.selectOneByUsername(username);
     }
 
     /**
@@ -85,7 +85,7 @@ public class SysUserDomainServiceImpl implements SysUserDomainService {
     @Override
     @Transactional(readOnly = true)
     public long countByDeptId(Long deptId) {
-        return sysUserMapper.countByDeptId(deptId);
+        return sysUserMapper.countUsersByDeptId(deptId);
     }
 
     /**

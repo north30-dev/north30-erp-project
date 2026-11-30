@@ -1,15 +1,43 @@
 package me.north30.erp.system.codesequence.mapper;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import me.north30.erp.system.codesequence.dto.CodeSequenceQueryDTO;
 import me.north30.erp.system.codesequence.entity.SysCodeSequence;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.springframework.util.StringUtils;
 
 /**
  * 单据编号序列表 Mapper。
  */
 public interface SysCodeSequenceMapper extends BaseMapper<SysCodeSequence> {
+
+    /**
+     * 按取号键（bizType + period）查询单条序列行（可为 null，由调用方守卫）。
+     */
+    default SysCodeSequence selectOneByBizTypeAndPeriod(String bizType, String period) {
+        return selectOne(new LambdaQueryWrapper<SysCodeSequence>()
+            .eq(SysCodeSequence::getBizType, bizType)
+            .eq(SysCodeSequence::getPeriod, period));
+    }
+
+    /**
+     * 分页查询编码序列：业务类型/期间精确（条件均可选），按 bizType 升序、period 倒序排列。
+     *
+     * @param page  分页对象（页码与条数由调用方装配）
+     * @param query 编码序列分页查询参数
+     * @return 编码序列分页结果
+     */
+    default Page<SysCodeSequence> selectPageByQuery(Page<SysCodeSequence> page, CodeSequenceQueryDTO query) {
+        return selectPage(page, new LambdaQueryWrapper<SysCodeSequence>()
+            .eq(StringUtils.hasText(query.bizType()), SysCodeSequence::getBizType, query.bizType())
+            .eq(StringUtils.hasText(query.period()), SysCodeSequence::getPeriod, query.period())
+            .orderByAsc(SysCodeSequence::getBizType)
+            .orderByDesc(SysCodeSequence::getPeriod));
+    }
 
     /**
      * 原子取号：行存在且流水未达上限时行锁串行递增 current_no，RETURNING 返回本次占用号。

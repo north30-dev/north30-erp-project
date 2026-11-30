@@ -1,7 +1,5 @@
 package me.north30.erp.system.unit.user.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import me.north30.erp.common.exception.BusinessException;
 import me.north30.erp.system.common.enums.SystemErrorCode;
@@ -137,7 +135,7 @@ class SysUserApplicationServiceImplTest {
         @Test
         void shouldReturnPageWithDefaultPaging_whenPageParamsAbsent() {
             // Given
-            when(sysUserMapper.selectPage(ArgumentMatchers.<Page<SysUser>>any(), any())).thenAnswer(inv -> {
+            when(sysUserMapper.selectPageByQuery(ArgumentMatchers.<Page<SysUser>>any(), any(), any())).thenAnswer(inv -> {
                 Page<SysUser> page = inv.getArgument(0);
                 page.setRecords(List.of(UserTestFactory.sysUser()));
                 page.setTotal(1);
@@ -165,14 +163,14 @@ class SysUserApplicationServiceImplTest {
             assertThat(vo.roles()).containsExactly("角色20");
             assertThat(vo.lastLoginTime()).isEqualTo("2026-01-02 09:30:00");
             assertThat(vo.createTime()).isEqualTo("2026-01-01 08:00:00");
-            verify(sysUserMapper).selectPage(argThat((Page<SysUser> page) ->
-                page.getCurrent() == 1L && page.getSize() == 20L), any());
+            verify(sysUserMapper).selectPageByQuery(argThat((Page<SysUser> page) ->
+                page.getCurrent() == 1L && page.getSize() == 20L), any(), any());
         }
 
         @Test
         void shouldClampPageSizeToMax_whenPageSizeExceedsLimit() {
             // Given
-            when(sysUserMapper.selectPage(ArgumentMatchers.<Page<SysUser>>any(), any())).thenAnswer(inv -> {
+            when(sysUserMapper.selectPageByQuery(ArgumentMatchers.<Page<SysUser>>any(), any(), any())).thenAnswer(inv -> {
                 Page<SysUser> page = inv.getArgument(0);
                 page.setRecords(List.of());
                 page.setTotal(0);
@@ -186,14 +184,14 @@ class SysUserApplicationServiceImplTest {
             // Then
             assertThat(result.pageNum()).isEqualTo(2L);
             assertThat(result.pageSize()).isEqualTo(200L);
-            verify(sysUserMapper).selectPage(argThat((Page<SysUser> page) ->
-                page.getCurrent() == 2L && page.getSize() == 200L), any());
+            verify(sysUserMapper).selectPageByQuery(argThat((Page<SysUser> page) ->
+                page.getCurrent() == 2L && page.getSize() == 200L), any(), any());
         }
 
         @Test
         void shouldFallbackPageNumToDefault_whenPageNumLessThanOne() {
             // Given
-            when(sysUserMapper.selectPage(ArgumentMatchers.<Page<SysUser>>any(), any())).thenAnswer(inv -> {
+            when(sysUserMapper.selectPageByQuery(ArgumentMatchers.<Page<SysUser>>any(), any(), any())).thenAnswer(inv -> {
                 Page<SysUser> page = inv.getArgument(0);
                 page.setRecords(List.of());
                 page.setTotal(0);
@@ -207,8 +205,8 @@ class SysUserApplicationServiceImplTest {
             // Then
             assertThat(result.pageNum()).isEqualTo(1L);
             assertThat(result.pageSize()).isEqualTo(10L);
-            verify(sysUserMapper).selectPage(argThat((Page<SysUser> page) ->
-                page.getCurrent() == 1L && page.getSize() == 10L), any());
+            verify(sysUserMapper).selectPageByQuery(argThat((Page<SysUser> page) ->
+                page.getCurrent() == 1L && page.getSize() == 10L), any(), any());
         }
 
         @Test
@@ -227,7 +225,7 @@ class SysUserApplicationServiceImplTest {
             blank.setId(7L);
             blank.setAncestors(" ");
             when(sysDeptMapper.selectList(any())).thenReturn(List.of(self, child, other, blank));
-            when(sysUserMapper.selectPage(ArgumentMatchers.<Page<SysUser>>any(), any())).thenAnswer(inv -> {
+            when(sysUserMapper.selectPageByQuery(ArgumentMatchers.<Page<SysUser>>any(), any(), any())).thenAnswer(inv -> {
                 Page<SysUser> page = inv.getArgument(0);
                 SysUser user = UserTestFactory.sysUser();
                 user.setId(20L);
@@ -249,20 +247,16 @@ class SysUserApplicationServiceImplTest {
             verify(sysDeptDomainService, never()).getDeptNameMap(any());
             verify(sysRoleDomainService, never()).getRoleNameMap(any());
             verify(sysDeptMapper, times(1)).selectList(any());
-            verify(sysUserMapper).selectPage(ArgumentMatchers.<Page<SysUser>>any(), argThat(wrapper -> {
-                LambdaQueryWrapper<SysUser> condition = (LambdaQueryWrapper<SysUser>) wrapper;
-                condition.getSqlSegment(); // 触发条件段求值，填充占位参数
-                return condition.getParamNameValuePairs().containsValue(1L)
-                    && condition.getParamNameValuePairs().containsValue(5L)
-                    && !condition.getParamNameValuePairs().containsValue(6L)
-                    && !condition.getParamNameValuePairs().containsValue(7L);
-            }));
+            // 组织及下级 ID 集合（含自身 1 与下级 5，不含 6/7）透传 Mapper 查询
+            verify(sysUserMapper).selectPageByQuery(ArgumentMatchers.<Page<SysUser>>any(), any(),
+                argThat(deptIds -> deptIds.contains(1L) && deptIds.contains(5L)
+                    && !deptIds.contains(6L) && !deptIds.contains(7L)));
         }
 
         @Test
         void shouldReturnEmptyPage_whenNoUsersMatch() {
             // Given
-            when(sysUserMapper.selectPage(ArgumentMatchers.<Page<SysUser>>any(), any())).thenAnswer(inv -> {
+            when(sysUserMapper.selectPageByQuery(ArgumentMatchers.<Page<SysUser>>any(), any(), any())).thenAnswer(inv -> {
                 Page<SysUser> page = inv.getArgument(0);
                 page.setRecords(List.of());
                 page.setTotal(0);
@@ -771,11 +765,8 @@ class SysUserApplicationServiceImplTest {
             assertThat(vo.initialPassword()).isEqualTo("NewPass@123");
             assertThat(vo.forceChangeOnLogin()).isTrue();
             verify(passwordEncoder).encode("NewPass@123");
-            verify(sysUserMapper).update(any(SysUser.class), argThat(wrapper -> {
-                LambdaUpdateWrapper<SysUser> update = (LambdaUpdateWrapper<SysUser>) wrapper;
-                // set 为急切求值：占位参数中应包含加密后的口令
-                return update.getParamNameValuePairs().containsValue("encodedNewPwd");
-            }));
+            // 口令更新与口令修改时间置空收口于 SysUserMapper.updatePassword
+            verify(sysUserMapper).updatePassword(10L, "encodedNewPwd");
         }
 
         @Test
@@ -796,10 +787,7 @@ class SysUserApplicationServiceImplTest {
                 .matches(".*\\d.*")
                 .matches(".*[!@#$%^&*].*");
             verify(passwordEncoder).encode(vo.initialPassword());
-            verify(sysUserMapper).update(any(SysUser.class), argThat(wrapper -> {
-                LambdaUpdateWrapper<SysUser> update = (LambdaUpdateWrapper<SysUser>) wrapper;
-                return update.getParamNameValuePairs().containsValue("encodedNewPwd");
-            }));
+            verify(sysUserMapper).updatePassword(10L, "encodedNewPwd");
         }
 
         @Test
@@ -812,7 +800,7 @@ class SysUserApplicationServiceImplTest {
                 .isInstanceOfSatisfying(BusinessException.class,
                     ex -> assertThat(ex.getCode()).isEqualTo(18012))
                 .hasMessage("内置超级管理员不可删除或停用");
-            verify(sysUserMapper, never()).update(any(SysUser.class), any());
+            verify(sysUserMapper, never()).updatePassword(any(), any());
             verifyNoInteractions(passwordEncoder);
         }
 
@@ -826,7 +814,7 @@ class SysUserApplicationServiceImplTest {
                 .isInstanceOfSatisfying(BusinessException.class,
                     ex -> assertThat(ex.getCode()).isEqualTo(18009))
                 .hasMessage("新密码须不少于 8 位且包含大写字母、小写字母、数字、特殊字符中的至少 3 类");
-            verify(sysUserMapper, never()).update(any(SysUser.class), any());
+            verify(sysUserMapper, never()).updatePassword(any(), any());
             verifyNoInteractions(passwordEncoder);
         }
 
@@ -1004,11 +992,11 @@ class SysUserApplicationServiceImplTest {
             second.setStatus(0);
             second.setIsAdmin(1);
             second.setLastLoginTime(null);
-            when(sysUserMapper.selectList(any())).thenReturn(List.of(UserTestFactory.sysUser(), second));
+            UserQueryDTO query = new UserQueryDTO(null, null, null, null, null, null, null);
+            when(sysUserMapper.listByQuery(query, List.of())).thenReturn(List.of(UserTestFactory.sysUser(), second));
             when(sysDeptDomainService.getDeptNameMap(any())).thenReturn(new HashMap<>(Map.of(3L, "生产部")));
             when(sysUserRoleService.listByUserIds(any())).thenReturn(List.of(UserTestFactory.sysUserRole(10L, 5L)));
             when(sysRoleDomainService.getRoleNameMap(any())).thenReturn(new HashMap<>(Map.of(5L, "角色5")));
-            UserQueryDTO query = new UserQueryDTO(null, null, null, null, null, null, null);
 
             // When
             byte[] bytes = service.exportCsv(query);
@@ -1025,8 +1013,8 @@ class SysUserApplicationServiceImplTest {
         @Test
         void shouldExportHeaderOnly_whenNoUsers() {
             // Given
-            when(sysUserMapper.selectList(any())).thenReturn(List.of());
             UserQueryDTO query = new UserQueryDTO(null, null, null, null, null, null, null);
+            when(sysUserMapper.listByQuery(query, List.of())).thenReturn(List.of());
 
             // When
             byte[] bytes = service.exportCsv(query);
