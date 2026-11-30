@@ -4,8 +4,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import me.north30.erp.common.exception.BusinessException;
 import me.north30.erp.system.common.enums.SystemErrorCode;
 import me.north30.erp.common.result.PageResult;
-import me.north30.erp.system.dept.entity.SysDept;
-import me.north30.erp.system.dept.mapper.SysDeptMapper;
 import me.north30.erp.system.dept.service.SysDeptDomainService;
 import me.north30.erp.system.role.service.SysRoleDomainService;
 import me.north30.erp.system.role.service.SysUserRoleService;
@@ -61,14 +59,13 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
  * {@link SysUserApplicationServiceImpl} 纯 Mockito 单元测试：不连 DB/Redis。
- * 查询策略用真实实例（内部 Mapper mock，保持 Wrapper 断言能力），装配/角色关联策略
+ * 查询策略用真实实例（组织展开走 dept 域 Service mock），装配/角色关联策略
  * 用真实实例（跨域取数走 dept/role 域 Service mock），会话清理策略与
  * SysUserDomainService 存在性校验用 mock。
  */
@@ -77,9 +74,6 @@ class SysUserApplicationServiceImplTest {
 
     @Mock
     private SysUserMapper sysUserMapper;
-
-    @Mock
-    private SysDeptMapper sysDeptMapper;
 
     @Mock
     private SysDeptDomainService sysDeptDomainService;
@@ -115,9 +109,9 @@ class SysUserApplicationServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        // 查询策略用真实实例 + mock Mapper（保持 Wrapper 断言能力）；
+        // 查询策略用真实实例，组织展开走 dept 域 Service mock；
         // 装配/角色关联策略用真实实例，跨域取数走 dept/role 域 Service mock
-        UserQueryStrategy userQueryStrategy = new UserQueryStrategy(sysDeptMapper);
+        UserQueryStrategy userQueryStrategy = new UserQueryStrategy(sysDeptDomainService);
         UserAssembleStrategy userAssembleStrategy =
             new UserAssembleStrategy(sysDeptDomainService, sysUserRoleService, sysRoleDomainService, userConverter);
         UserRoleStrategy userRoleStrategy =
@@ -211,20 +205,8 @@ class SysUserApplicationServiceImplTest {
 
         @Test
         void shouldFilterDeptsWithDescendants_whenDeptIdGiven() {
-            // Given
-            SysDept self = UserTestFactory.sysDept();
-            self.setId(1L);
-            self.setAncestors("0");
-            SysDept child = UserTestFactory.sysDept();
-            child.setId(5L);
-            child.setAncestors("0,1");
-            SysDept other = UserTestFactory.sysDept();
-            other.setId(6L);
-            other.setAncestors("0,2");
-            SysDept blank = UserTestFactory.sysDept();
-            blank.setId(7L);
-            blank.setAncestors(" ");
-            when(sysDeptMapper.selectList(any())).thenReturn(List.of(self, child, other, blank));
+            // Given：组织树展开已交还 dept 域（listSelfAndDescendantIds 返回含自身的下级 ID 集合）
+            when(sysDeptDomainService.listSelfAndDescendantIds(1L)).thenReturn(List.of(1L, 5L));
             when(sysUserMapper.selectPageByQuery(ArgumentMatchers.<Page<SysUser>>any(), any(), any())).thenAnswer(inv -> {
                 Page<SysUser> page = inv.getArgument(0);
                 SysUser user = UserTestFactory.sysUser();
@@ -242,12 +224,11 @@ class SysUserApplicationServiceImplTest {
 
             // Then
             assertThat(result.list()).hasSize(1);
-            // 组织及下级一次全量查询后内存过滤：无循环查库（仅 1 次 selectList）
-            verify(sysDeptMapper, never()).selectByIds(any());
+            // 组织展开委托 dept 域 Service（含自身 1 与下级 5）
+            verify(sysDeptDomainService).listSelfAndDescendantIds(1L);
             verify(sysDeptDomainService, never()).getDeptNameMap(any());
             verify(sysRoleDomainService, never()).getRoleNameMap(any());
-            verify(sysDeptMapper, times(1)).selectList(any());
-            // 组织及下级 ID 集合（含自身 1 与下级 5，不含 6/7）透传 Mapper 查询
+            // 组织及下级 ID 集合透传 Mapper 查询
             verify(sysUserMapper).selectPageByQuery(ArgumentMatchers.<Page<SysUser>>any(), any(),
                 argThat(deptIds -> deptIds.contains(1L) && deptIds.contains(5L)
                     && !deptIds.contains(6L) && !deptIds.contains(7L)));

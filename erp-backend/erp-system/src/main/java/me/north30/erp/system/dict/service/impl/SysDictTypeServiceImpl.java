@@ -1,6 +1,5 @@
 package me.north30.erp.system.dict.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,19 +16,19 @@ import me.north30.erp.system.dict.dto.DictTypeCreateDTO;
 import me.north30.erp.system.dict.dto.DictTypeQueryDTO;
 import me.north30.erp.system.dict.dto.DictTypeStatusDTO;
 import me.north30.erp.system.dict.dto.DictTypeUpdateDTO;
-import me.north30.erp.system.dict.entity.SysDictItem;
 import me.north30.erp.system.dict.entity.SysDictType;
 import me.north30.erp.system.dict.mapper.SysDictItemMapper;
 import me.north30.erp.system.dict.mapper.SysDictTypeMapper;
 import me.north30.erp.system.dict.service.SysDictTypeService;
+import me.north30.erp.system.dict.vo.DictItemCountVO;
 import me.north30.erp.system.dict.vo.DictTypeStatusVO;
 import me.north30.erp.system.dict.vo.DictTypeVO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 字典类型服务实现（A 类单层：类型侧 4 个管理端用例 + 守卫）。
@@ -136,19 +135,7 @@ public class SysDictTypeServiceImpl implements SysDictTypeService {
             return Map.of();
         }
         List<String> dictTypes = types.stream().map(SysDictType::getDictType).toList();
-        QueryWrapper<SysDictItem> countWrapper = new QueryWrapper<SysDictItem>()
-            .select("dict_type", "count(1) AS cnt")
-            .in("dict_type", dictTypes)
-            .groupBy("dict_type");
-        List<Map<String, Object>> rows = sysDictItemMapper.selectMaps(countWrapper);
-        Map<String, Long> counts = new HashMap<>();
-        for (Map<String, Object> row : rows) {
-            Object dictType = row.get("dict_type");
-            Object cnt = row.get("cnt");
-            if (dictType != null && cnt != null) {
-                counts.put(dictType.toString(), ((Number) cnt).longValue());
-            }
-        }
-        return counts;
+        return sysDictItemMapper.countByTypes(dictTypes).stream()
+            .collect(Collectors.toMap(DictItemCountVO::dictType, DictItemCountVO::cnt));
     }
 }

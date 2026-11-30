@@ -44,4 +44,14 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
             .orderByAsc(SysDept::getDeptSort)
             .orderByAsc(SysDept::getId));
     }
+
+    /**
+     * 查询全量组织的 id 与 ancestors 投影（组织树展开用，组织规模小一次全量查）。
+     *
+     * @return id + ancestors 投影列表
+     */
+    default List<SysDept> listIdAndAncestors() {
+        return selectList(new LambdaQueryWrapper<SysDept>()
+            .select(SysDept::getId, SysDept::getAncestors));
+    }
 }

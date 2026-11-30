@@ -7,6 +7,9 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import me.north30.erp.system.dict.dto.DictItemQueryDTO;
 import me.north30.erp.system.dict.entity.SysDictItem;
+import me.north30.erp.system.dict.vo.DictItemCountVO;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.springframework.util.StringUtils;
 
 /**
@@ -80,4 +83,22 @@ public interface SysDictItemMapper extends BaseMapper<SysDictItem> {
             .orderByAsc(SysDictItem::getItemSort)
             .orderByAsc(SysDictItem::getId));
     }
+
+    /**
+     * 按类型编码批量统计字典项数量（类型分页列表派生 itemCounts 用，单次 groupBy 避免 N+1）。
+     *
+     * @param dictTypes 类型编码集合（调用方保证非空）
+     * @return 类型编码 → 项数（无项的类型不在结果中）
+     */
+    @Select("""
+        <script>
+        SELECT dict_type AS dictType, count(1) AS cnt
+        FROM sys_dict_item
+        WHERE is_deleted = 0
+          AND dict_type IN
+          <foreach collection='dictTypes' item='t' open='(' separator=',' close=')'>#{t}</foreach>
+        GROUP BY dict_type
+        </script>
+        """)
+    List<DictItemCountVO> countByTypes(@Param("dictTypes") List<String> dictTypes);
 }

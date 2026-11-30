@@ -73,4 +73,12 @@ public interface SysDeptDomainService {
      * @return 下一个显示顺序值
      */
     int nextDeptSort(Long parentId);
+
+    /**
+     * 解析组织及其全部下级组织 ID 集合（含自身；组织规模小，一次全量查后按 ancestors 内存过滤）。
+     *
+     * @param deptId 组织 ID
+     * @return 组织 ID 集合（含自身）
+     */
+    List<Long> listSelfAndDescendantIds(Long deptId);
 }

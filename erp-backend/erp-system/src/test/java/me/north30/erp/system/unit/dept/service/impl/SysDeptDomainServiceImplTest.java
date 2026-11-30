@@ -18,6 +18,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -197,6 +199,42 @@ class SysDeptDomainServiceImplTest {
                 .isInstanceOfSatisfying(BusinessException.class,
                     ex -> assertThat(ex.getCode()).isEqualTo(SystemErrorCode.DEPT_HAS_CHILDREN_OR_USERS.getCode()))
                 .hasMessage("组织 总部 存在下级组织或绑定用户，不可删除");
+        }
+    }
+
+    @Nested
+    @DisplayName("listSelfAndDescendantIds：解析组织及下级组织 ID 集合")
+    class ListSelfAndDescendantIdsTest {
+
+        @Test
+        @DisplayName("一次全量查后按 ancestors 内存过滤，返回含自身与下级的 ID 集合")
+        void shouldReturnSelfAndDescendants_whenAncestorsContainDept() {
+            // Given：1(自身)、5(下级，ancestors 0,1)、6(他支，ancestors 0,2)、7(空 ancestors)
+            SysDept self = DeptTestFactory.dept(1L, "ORG001", "总部", 0L, 1, 1, "0", 1);
+            SysDept child = DeptTestFactory.dept(5L, "ORG005", "生产部", 1L, 1, 2, "0,1", 1);
+            SysDept other = DeptTestFactory.dept(6L, "ORG006", "销售部", 2L, 1, 2, "0,2", 1);
+            SysDept blank = DeptTestFactory.dept(7L, "ORG007", "空路径", 1L, 1, 2, " ", 1);
+            given(sysDeptMapper.listIdAndAncestors()).willReturn(List.of(self, child, other, blank));
+
+            // When
+            List<Long> deptIds = service.listSelfAndDescendantIds(1L);
+
+            // Then：含自身 1 与下级 5（ancestors 路径匹配），不含他支 6 与空路径 7
+            assertThat(deptIds).containsExactly(1L, 5L);
+        }
+
+        @Test
+        @DisplayName("全量结果中无目标组织时仅返回自身（含自身不变式）")
+        void shouldReturnOnlySelf_whenDeptMissingFromList() {
+            // Given：全量结果中无 id=99 的组织
+            SysDept other = DeptTestFactory.dept(6L, "ORG006", "销售部", 2L, 1, 2, "0,2", 1);
+            given(sysDeptMapper.listIdAndAncestors()).willReturn(List.of(other));
+
+            // When
+            List<Long> deptIds = service.listSelfAndDescendantIds(99L);
+
+            // Then：仅含自身
+            assertThat(deptIds).containsExactly(99L);
         }
     }
 }

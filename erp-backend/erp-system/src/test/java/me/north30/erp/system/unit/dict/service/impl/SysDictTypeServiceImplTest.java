@@ -1,7 +1,5 @@
 package me.north30.erp.system.unit.dict.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import me.north30.erp.common.exception.BusinessException;
 import me.north30.erp.common.exception.CommonErrorCode;
@@ -17,6 +15,7 @@ import me.north30.erp.system.dict.entity.SysDictType;
 import me.north30.erp.system.dict.mapper.SysDictItemMapper;
 import me.north30.erp.system.dict.mapper.SysDictTypeMapper;
 import me.north30.erp.system.dict.service.impl.SysDictTypeServiceImpl;
+import me.north30.erp.system.dict.vo.DictItemCountVO;
 import me.north30.erp.system.dict.vo.DictTypeVO;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -38,7 +37,6 @@ import me.north30.erp.system.config.service.SysConfigDomainService;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -99,8 +97,8 @@ class SysDictTypeServiceImplTest {
             page.setTotal(2);
             page.setRecords(List.of(typeA, typeB));
             given(sysDictTypeMapper.selectPageByQuery(any(), any())).willReturn(page);
-            given(sysDictItemMapper.selectMaps(any(QueryWrapper.class))).willReturn(
-                List.of(Map.of("dict_type", "settlement_method", "cnt", 3)));
+            given(sysDictItemMapper.countByTypes(any())).willReturn(
+                List.of(new DictItemCountVO("settlement_method", 3L)));
 
             // When
             var result = service.pageType(DictTestFactory.typeQueryDTO(null, null, null, 1, 20));
@@ -133,7 +131,7 @@ class SysDictTypeServiceImplTest {
             // Then：空页不触发字典项统计查询
             assertThat(result.list()).isEmpty();
             assertThat(result.total()).isZero();
-            verify(sysDictItemMapper, never()).selectMaps(any());
+            verify(sysDictItemMapper, never()).countByTypes(any());
         }
 
         @Test

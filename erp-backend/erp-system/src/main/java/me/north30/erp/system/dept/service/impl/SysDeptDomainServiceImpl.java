@@ -1,5 +1,7 @@
 package me.north30.erp.system.dept.service.impl;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -101,6 +103,38 @@ public class SysDeptDomainServiceImpl implements SysDeptDomainService {
             .filter(Objects::nonNull)
             .max(Integer::compareTo)
             .orElse(0) + 10;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> listSelfAndDescendantIds(Long deptId) {
+        List<SysDept> depts = sysDeptMapper.listIdAndAncestors();
+        List<Long> deptIds = new ArrayList<>();
+        deptIds.add(deptId);
+        for (SysDept dept : depts) {
+            if (dept.getId().equals(deptId)) {
+                continue;
+            }
+            if (containsAncestor(dept.getAncestors(), deptId)) {
+                deptIds.add(dept.getId());
+            }
+        }
+        return deptIds;
+    }
+
+    /**
+     * 判断 ancestors 祖级路径（如 0,1,5）是否包含指定组织 ID。
+     *
+     * @param ancestors 祖级路径（逗号分隔）
+     * @param deptId 组织 ID
+     * @return 是否包含指定组织 ID
+     */
+    private boolean containsAncestor(String ancestors, Long deptId) {
+        if (ancestors == null || ancestors.isBlank()) {
+            return false;
+        }
+        return Arrays.stream(ancestors.split(","))
+            .anyMatch(part -> part.trim().equals(String.valueOf(deptId)));
     }
 
 }
