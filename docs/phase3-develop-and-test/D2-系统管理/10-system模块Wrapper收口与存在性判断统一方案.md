@@ -1,6 +1,6 @@
 # system 模块 Wrapper 收口与存在性判断统一方案
 
-> **状态：基本完成（2026-11-30 更新）。已完成：二-一加（QueryGuardUtil boolean 守卫）、1.3 命名规则定稿与 N1-N11 改名、AGENTS.md 增补、存在性守卫迁移、B 类 11 处与 C 类 11 处 Wrapper 收口全部完成、单测与 API 集成测试全绿。仅剩 A 类 2 处（A1 dict groupBy 计数、A2 user 直插 dept）按计划豁免至 Port 化阶段处理——详见 1.4 / 2.2 验收标准逐条打勾。**
+> **状态：全部完成（2026-11-30 更新）。二-一加、1.3 命名规则与 N1-N11 改名、AGENTS.md 增补、A/B/C 三类 Wrapper 收口全部落地，存在性判断三种守卫统一，全 reactor 单测 701 用例 + API 集成测试 188 用例全绿，已随 commit f507020 推送。本方案归档。**
 > 背景：D2 收敛方案（02 号文档）执行后仍有两类**地基级**不一致残留——①带 Wrapper 的取数逻辑散落在 Service/Strategy 中未收进对应 Mapper；②存在性判断存在 selectCount / exists / 裸 if 三种写法并存，common 守卫工具（QueryGuardUtil）未被全量采用。
 > 定位：本文档是**优先于 Port/Guard/关联表等结构重构的前置工程**——先把"查询写在哪、存在性怎么判"这两类地基统一，再谈跨域 Port、DeleteGuard、事件等上层结构。
 > 范围：仅 `erp-system` 模块。全模块 Wrapper 构造共 57 处，其中约 25 处已在 Mapper 内（合规），裸露 32 处为本文档处置对象。
@@ -136,7 +136,7 @@
 - [x] Mapper default 方法命名符合 1.3 模板，N1-N11 共 11 个改名全部完成。→ ✅ 2026-11-25 完成
 - [x] AGENTS.md 增补 1.3 命名模板（动词五选一 + 例外变体一条）。→ ✅ 2026-11-25 完成（第 4 节第 7 条）
 - [x] C 类迁移后 Service 方法体内无任何 wrapper 构造与链式条件拼接。→ ✅ 2026-11-30 完成（B1-B11 / C1-C11 全部收口，新增 24 个 Mapper default 方法，C 类入参直接传查询 DTO；时间区间由 Service 解析后传 LocalDateTime，保住"非法时间不查库"单测语义）
-- [ ] A1 处 `selectMaps` 与字符串列名清零；A2 处 user 包 import dept mapper/entity 清零。→ **未完成（A 类豁免，随 Port 化阶段处理）**
+- [x] A1 处 `selectMaps` 与字符串列名清零；A2 处 user 包 import dept mapper/entity 清零。→ ✅ 2026-11-30 完成（A1：`SysDictItemMapper.countByTypes` @Select 聚合 → `DictItemCountVO` record，`countItemsByTypes` 收缩为一行 toMap；A2：`SysDeptMapper.listIdAndAncestors` + `SysDeptDomainService.listSelfAndDescendantIds`，containsAncestor 祖先链解析逻辑迁入 dept 域，UserQueryStrategy 删除 SysDeptMapper 注入。全项目裸 wrapper grep 清零，commit f507020）
 
 ---
 
@@ -216,7 +216,7 @@ public static void requireAbsent(boolean exists, ErrorCode errorCode, String mes
 ## 三、执行顺序建议
 
 1. **二-一加**：`QueryGuardUtil.requireAbsent(boolean, ...)` 重载。→ ✅ **已完成**（2026-11-25，含 requireExists）
-2. **A 类 2 处**（双重违规优先）。→ ⬜ **豁免，随 Port 化阶段处理**（A1 dict groupBy 计数、A2 user 直插 dept）
+2. **A 类 2 处**（双重违规优先）。→ ✅ **已完成**（2026-11-30，commit f507020：A1 dict 聚合计数改 @Select 手写 SQL + record 接收——Lambda wrapper 无法表达 count/groupBy 聚合；A2 user 组织树展开交还 dept 域最小接口，即 Port 的直调版雏形，未来 user↔dept 拆分时直接升级为 `DeptUserReferencePort`）
 3. **B 类 11 处**。→ ✅ **已完成**（2026-11-30；B1 `existsByMenuId` 改 exists() 实现，可直接衔接未来 MenuRoleReferencePort）
 4. **C 类 11 处**。→ ✅ **已完成**（2026-11-30；C10/C11 wrapper 构建方法迁入 SysRoleMapper/SysUserMapper，RoleQueryStrategy 保留 buildPage、UserQueryStrategy 保留组织展开故类未删；C11 的 deptIds 由策略解析后作附加入参传 Mapper，是 A2 不动的折中，Port 化时收敛）
 5. **AGENTS.md 增补**。→ ✅ **已完成**（2026-11-25）

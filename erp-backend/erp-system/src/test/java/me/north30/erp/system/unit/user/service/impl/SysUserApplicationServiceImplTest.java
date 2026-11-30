@@ -988,7 +988,9 @@ class SysUserApplicationServiceImplTest {
             assertThat(csv).contains("用户ID,用户编号,用户名,姓名,联系电话,邮箱,所属组织,角色,状态,是否管理员,最后登录时间,创建时间\r\n");
             assertThat(csv).contains("10,E001,zhangsan,张三,138****5678,zs@north30.com,生产部,角色5,启用,否,"
                 + "2026-01-02 09:30:00,2026-01-01 08:00:00\r\n");
-            assertThat(csv).contains("2,E002,lisi,\"李,四\",,,,,停用,是,,2026-01-01 08:00:00\r\n");
+            // CsvUtil（Hutool）统一口径：末行不带行尾 CRLF
+            assertThat(csv).contains("2,E002,lisi,\"李,四\",,,,,停用,是,,2026-01-01 08:00:00");
+            assertThat(csv).endsWith("2026-01-01 08:00:00");
         }
 
         @Test
@@ -1002,8 +1004,9 @@ class SysUserApplicationServiceImplTest {
 
             // Then
             String csv = new String(bytes, StandardCharsets.UTF_8);
+            // CsvUtil（Hutool）统一口径：末行不带行尾 CRLF
             assertThat(csv).isEqualTo("\uFEFF"
-                + "用户ID,用户编号,用户名,姓名,联系电话,邮箱,所属组织,角色,状态,是否管理员,最后登录时间,创建时间\r\n");
+                + "用户ID,用户编号,用户名,姓名,联系电话,邮箱,所属组织,角色,状态,是否管理员,最后登录时间,创建时间");
             verifyNoInteractions(sysDeptDomainService, sysUserRoleService, sysRoleDomainService);
         }
     }
