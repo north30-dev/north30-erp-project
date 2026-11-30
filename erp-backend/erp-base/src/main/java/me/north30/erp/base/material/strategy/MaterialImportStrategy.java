@@ -41,6 +41,9 @@ public class MaterialImportStrategy {
     /** 计量单位字典类型（sys_dict_type.dict_type，key 收口 {@link MaterialDictKeys}） */
     private static final String DICT_TYPE_UNIT = MaterialDictKeys.UNIT;
 
+    /** system 字典校验 SPI 的"字典项未启用"语义码（CommonErrorCode.ATTACHMENT_BIZ_TYPE_INVALID，转译为 11016） */
+    private static final int DICT_ITEM_NOT_ENABLED_CODE = 10404;
+
     /** 模板表头（与 CSV 导入列一一对应，带 * 为必填） */
     static final String[] HEADER = {
         "物料名称*", "规格型号", "品牌", "物料分类ID*", "物料类型*(1原材料/2半成品/3成品/4辅料)",
@@ -122,7 +125,16 @@ public class MaterialImportStrategy {
         if (!materialCategoryDomainService.isLeaf(row.categoryId())) {
             throw new BusinessException(BaseErrorCode.MATERIAL_CATEGORY_NOT_LEAF, "物料分类须选择叶子节点");
         }
-        dictValidator.requireEnabledItem(DICT_TYPE_UNIT, row.unit());
+        try {
+            dictValidator.requireEnabledItem(DICT_TYPE_UNIT, row.unit());
+        } catch (BusinessException e) {
+            // SPI 契约：system 校验失败统一抛 10404（字典项未启用），导入行级错误转译为物料域 11016
+            if (e.getCode() != DICT_ITEM_NOT_ENABLED_CODE) {
+                throw e;
+            }
+            throw new BusinessException(BaseErrorCode.MATERIAL_UNIT_INVALID,
+                "计量单位 " + row.unit() + " 非法，请从字典中选择");
+        }
         String duplicateCode = fourElementIndex.get(
             MaterialDuplicateCheckStrategy.fourElementKey(row.materialName(), row.spec(), row.brand(), row.unit()));
         if (duplicateCode != null) {

@@ -128,10 +128,11 @@ public class MaterialController {
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('base:material:update')")
     @AuditLog(module = AuditModuleEnum.MATERIAL, operateType = OperateTypeEnum.UPDATE)
-    @Operation(summary = "修改物料", description = "权限点 base:material:update；部分更新语义，null 表示不修改；已启用物料变更关键字段须先停用；version 不一致返回 422")
-    @ApiResponse(responseCode = "422", description = "业务校验失败（11002 物料不存在/11003 已停用/11005 分类非叶子/11012 计价方法不可变更/11016 单位非法/11017 分类停用/10601 乐观锁冲突）",
+    @Operation(summary = "修改物料", description = "权限点 base:material:update；部分更新语义，null 表示不修改；已启用物料变更关键字段须先停用；version 不一致返回 409/10601")
+    @ApiResponse(responseCode = "422", description = "业务校验失败（11002 物料不存在/11003 已停用/11005 分类非叶子/11012 计价方法不可变更/11016 单位非法/11017 分类停用）",
         content = @Content(mediaType = "application/json",
             examples = @ExampleObject(value = BIZ_ERROR_EXAMPLE)))
+    @ApiResponse(responseCode = "409", description = "乐观锁冲突（10601，version 与库内不一致）")
     public Result<String> update(@PathVariable Long id, @Valid @RequestBody MaterialUpdateDTO dto) {
         return Result.success(materialApplicationService.update(id, dto));
     }

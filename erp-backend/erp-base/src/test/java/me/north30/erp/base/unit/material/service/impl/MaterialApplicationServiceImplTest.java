@@ -256,9 +256,9 @@ class MaterialApplicationServiceImplTest {
             BaseMaterial ok = MaterialTestFactory.material(1L, "0103000001", "电阻", 0);
             BaseMaterial referenced = MaterialTestFactory.material(2L, "0103000002", "电容", 2);
             given(materialDomainService.listByIds(List.of(1L, 2L, 3L))).willReturn(List.of(ok, referenced));
-            willDoNothing().given(materialDomainService).requireDeletable(ok, 0L);
+            willDoNothing().given(materialDomainService).deleteRowIndependently(ok);
             willThrow(new BusinessException(BaseErrorCode.MATERIAL_ENABLED_UNDELETABLE, "物料 0103000002 已启用，不可删除"))
-                .given(materialDomainService).requireDeletable(referenced, 0L);
+                .given(materialDomainService).deleteRowIndependently(referenced);
 
             MaterialBatchDeleteVO vo = service.batchDelete(MaterialTestFactory.batchDeleteDTO(List.of(1L, 2L, 3L)));
 
@@ -267,9 +267,8 @@ class MaterialApplicationServiceImplTest {
             assertThat(vo.failures()).extracting(MaterialBatchDeleteVO.Failure::errorCode)
                 .containsExactly(BaseErrorCode.MATERIAL_ENABLED_UNDELETABLE.getCode(),
                     BaseErrorCode.MATERIAL_NOT_FOUND.getCode());
-            verify(materialDomainService).deleteById(1L);
-            verify(materialDomainService, never()).deleteById(2L);
-            verify(materialDomainService, never()).deleteById(3L);
+            verify(materialDomainService).deleteRowIndependently(ok);
+            verify(materialDomainService).deleteRowIndependently(referenced);
         }
     }
 

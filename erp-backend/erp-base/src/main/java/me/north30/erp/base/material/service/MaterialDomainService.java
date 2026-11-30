@@ -117,6 +117,16 @@ public interface MaterialDomainService {
     void deleteById(Long id);
 
     /**
+     * 行级删除（批量删除用，接口文档 13.1 逐条独立短事务）：删除前置守卫（11011/11009）
+     * 与逻辑删除在同一 REQUIRED 事务内；由应用服务逐行调用并采集失败，
+     * 单行 BusinessException 不污染其他行的事务。
+     *
+     * @param material 物料实体
+     * @throws BusinessException 11011 已被引用 / 11009 非新建状态
+     */
+    void deleteRowIndependently(BaseMaterial material);
+
+    /**
      * 批量按 ID 加载物料（@TableLogic 自动过滤已删除行）。
      *
      * @param ids 物料 ID 集合

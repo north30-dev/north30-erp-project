@@ -64,6 +64,25 @@ class LogIntegrationTest extends ApiIntegrationTest {
         }
 
         @Test
+        @DisplayName("loginTime全局序列化为yyyy-MM-dd HH:mm:ss格式")
+        void shouldReturnFormattedLoginTime_whenPageQueried() {
+            // Given：登录行为已产生登录日志
+            String token = adminToken();
+
+            // When
+            Response response = given().port(port).header("Authorization", "Bearer " + token)
+                .queryParam("pageNum", 1).queryParam("pageSize", 10)
+                .when().get(LOGIN_LOG_PATH)
+                .then().statusCode(200).body("code", equalTo(200))
+                .extract().response();
+            List<String> loginTimes = response.jsonPath().getList("data.list.loginTime");
+
+            // Then：所有 loginTime 均为 yyyy-MM-dd HH:mm:ss（无 ISO 的 T 与纳秒后缀）
+            Assertions.assertThat(loginTimes).isNotEmpty().allSatisfy(time ->
+                Assertions.assertThat(time).matches("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}"));
+        }
+
+        @Test
         @DisplayName("页大小超过200，返回400参数错误")
         void shouldReturn400ParamError_whenPageSizeOver200() {
             // When / Then

@@ -66,6 +66,9 @@ public class MaterialApplicationServiceImpl implements MaterialApplicationServic
     /** 计量单位字典类型（sys_dict_type.dict_type，key 收口 {@link MaterialDictKeys}） */
     private static final String DICT_TYPE_UNIT = MaterialDictKeys.UNIT;
 
+    /** system 字典校验 SPI 的"字典项未启用"语义码（CommonErrorCode.ATTACHMENT_BIZ_TYPE_INVALID，SPI 契约转译为 11016） */
+    private static final int DICT_ITEM_NOT_ENABLED_CODE = 10404;
+
     /** 导入模式：整批事务（任一行错误整批回滚） */
     private static final String MODE_ALL_OR_NOTHING = "ALL_OR_NOTHING";
 
@@ -126,7 +129,7 @@ public class MaterialApplicationServiceImpl implements MaterialApplicationServic
         if (!materialCategoryDomainService.isLeaf(dto.categoryId())) {
             throw new BusinessException(BaseErrorCode.MATERIAL_CATEGORY_NOT_LEAF, "物料分类须选择叶子节点");
         }
-        dictValidator.requireEnabledItem(DICT_TYPE_UNIT, dto.unit());
+        requireUnitInDict(dto.unit());
         materialDomainService.requireFourElementsAvailable(dto.materialName(), dto.spec(), dto.brand(),
             dto.unit(), null);
         BaseMaterial material = materialConverter.create(dto);
@@ -158,7 +161,7 @@ public class MaterialApplicationServiceImpl implements MaterialApplicationServic
             }
         }
         if (dto.unit() != null) {
-            dictValidator.requireEnabledItem(DICT_TYPE_UNIT, dto.unit());
+            requireUnitInDict(dto.unit());
         }
         BaseMaterial patch = materialConverter.update(dto);
         patch.requireShelfLifeConsistency();
@@ -187,10 +190,11 @@ public class MaterialApplicationServiceImpl implements MaterialApplicationServic
 
     /**
      * 批量删除物料：一次批量加载（禁循环内查库），逐行守卫，部分失败逐行采集原因
-     * （接口文档 13.1 部分失败语义，单行失败不中断批次）。
+     * （接口文档 13.1：逐条执行、部分失败不影响成功项；**逐条独立短事务，禁止整批包成长事务**）。
+     * <p>行级删除收敛 {@link MaterialDomainService#deleteRowIndependently}（REQUIRES_NEW 独立事务），
+     * 失败行仅采集原因，成功行事务各自提交，规避 rollback-only 污染。</p>
      */
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public MaterialBatchDeleteVO batchDelete(MaterialBatchDeleteDTO dto) {
         Map<Long, BaseMaterial> materials = materialDomainService.listByIds(dto.ids()).stream()
             .collect(Collectors.toMap(BaseMaterial::getId, m -> m, (a, b) -> a));
@@ -204,8 +208,7 @@ public class MaterialApplicationServiceImpl implements MaterialApplicationServic
                 continue;
             }
             try {
-                materialDomainService.requireDeletable(material, 0L);
-                materialDomainService.deleteById(id);
+                materialDomainService.deleteRowIndependently(material);
                 successCount++;
             } catch (BusinessException e) {
                 // 部分失败语义：单行失败仅采集原因，不中断批次、不吞异常
@@ -330,5 +333,26 @@ public class MaterialApplicationServiceImpl implements MaterialApplicationServic
         log.info("旧码映射新增完成：id={}, oldCode={}, newMaterialCode={}",
             codeMap.getId(), codeMap.getOldCode(), codeMap.getNewMaterialCode());
         return new MaterialCodeMapCreateVO(codeMap.getId(), codeMap.getNewMaterialCode());
+    }
+
+    /**
+     * 计量单位字典守卫（11016）：经 common {@link DictValidator} SPI 校验 unit 属于字典启用项。
+     * <p>SPI 契约（对齐编码策略 18044→11014 转译模式）：system 侧校验失败统一抛 10404
+     * （字典项未启用语义码），本域按 code 转译为物料域语义码 11016 后透出，其余业务异常原样透传。</p>
+     *
+     * @param unit 计量单位
+     * @throws BusinessException 11016 计量单位非法
+     */
+    private void requireUnitInDict(String unit) {
+        try {
+            dictValidator.requireEnabledItem(DICT_TYPE_UNIT, unit);
+        } catch (BusinessException e) {
+            if (e.getCode() == DICT_ITEM_NOT_ENABLED_CODE) {
+                log.warn("物料计量单位不在字典 unit 启用词表内：{}", unit);
+                throw new BusinessException(BaseErrorCode.MATERIAL_UNIT_INVALID,
+                    "计量单位 " + unit + " 非法，请从字典中选择");
+            }
+            throw e;
+        }
     }
 }

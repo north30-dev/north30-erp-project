@@ -267,7 +267,20 @@ public class AdminInitializer implements ApplicationRunner {
                     MenuSeed.button("附件删除", "system:attachment:delete", 3)),
                 MenuSeed.menu("导入任务", "/system/import-task", "system/importTask/index", "system:import:detail", "CloudUpload", 10),
                 MenuSeed.menu("编号序列", "/system/code-sequence", "system/codeSequence/index", "system:sequence:list", "Number", 11,
-                    MenuSeed.button("序列重置", "system:sequence:reset", 1))));
+                    MenuSeed.button("序列重置", "system:sequence:reset", 1))),
+            MenuSeed.dir("基础数据", "/base", "Database", 2,
+                MenuSeed.menu("物料分类", "/base/material-category", "base/materialCategory/index", "base:materialcategory:list", "FolderTree", 1,
+                    MenuSeed.button("分类新增", "base:materialcategory:create", 1),
+                    MenuSeed.button("分类修改", "base:materialcategory:update", 2),
+                    MenuSeed.button("分类删除", "base:materialcategory:delete", 3)),
+                MenuSeed.menu("物料管理", "/base/material", "base/material/index", "base:material:list", "Package", 2,
+                    MenuSeed.button("物料详情", "base:material:detail", 1),
+                    MenuSeed.button("物料新增", "base:material:create", 2),
+                    MenuSeed.button("物料修改", "base:material:update", 3),
+                    MenuSeed.button("物料删除", "base:material:delete", 4),
+                    MenuSeed.button("物料审核", "base:material:approve", 5),
+                    MenuSeed.button("物料导入", "base:material:import", 6),
+                    MenuSeed.button("物料导出", "base:material:export", 7))));
     }
 
     /**

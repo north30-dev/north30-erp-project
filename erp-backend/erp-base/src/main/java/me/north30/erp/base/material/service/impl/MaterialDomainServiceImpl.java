@@ -144,6 +144,13 @@ public class MaterialDomainServiceImpl implements MaterialDomainService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteRowIndependently(BaseMaterial material) {
+        requireDeletable(material, 0L);
+        baseMaterialMapper.deleteById(material.getId());
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<BaseMaterial> listByIds(List<Long> ids) {
         return baseMaterialMapper.selectByIds(ids);
