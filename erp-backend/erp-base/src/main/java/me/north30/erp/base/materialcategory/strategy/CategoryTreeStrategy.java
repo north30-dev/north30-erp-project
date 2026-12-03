@@ -109,9 +109,7 @@ public class CategoryTreeStrategy {
             .sorted(CATEGORY_SORT_COMPARATOR)
             .map(child -> attachChildren(child, childrenMap))
             .collect(Collectors.toList());
-        return new CategoryTreeVO(vo.id(), vo.categoryCode(), vo.categoryName(), vo.parentId(),
-            vo.categoryLevel(), vo.isLeaf(), vo.categorySort(), vo.status(), vo.remark(), vo.version(),
-            vo.materialCount(), attached);
+        return vo.withChildren(attached);
     }
 
     /**

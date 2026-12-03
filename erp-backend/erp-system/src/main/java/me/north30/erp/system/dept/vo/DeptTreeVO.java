@@ -53,4 +53,16 @@ public record DeptTreeVO(
 
     List<DeptTreeVO> children
 ) {
+
+    /**
+     * 派生带子节点的树节点（其余字段沿用当前值）。
+     *
+     * @param children 子节点列表（无子节点时为 null）
+     * @return 新树节点实例
+     */
+    public DeptTreeVO withChildren(List<DeptTreeVO> children) {
+        return new DeptTreeVO(id(), deptCode(), deptName(), parentId(), deptType(),
+            deptLevel(), ancestors(), leader(), phone(), deptSort(), status(),
+            remark(), version(), children);
+    }
 }

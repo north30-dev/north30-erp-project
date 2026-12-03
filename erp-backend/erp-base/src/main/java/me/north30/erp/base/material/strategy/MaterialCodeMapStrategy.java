@@ -1,13 +1,11 @@
 package me.north30.erp.base.material.strategy;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import me.north30.erp.base.common.enums.BaseErrorCode;
 import me.north30.erp.base.material.entity.BaseMaterial;
-import me.north30.erp.base.material.entity.BaseMaterialCodeMap;
 import me.north30.erp.base.material.mapper.BaseMaterialCodeMapMapper;
 import me.north30.erp.base.material.mapper.BaseMaterialMapper;
-import me.north30.erp.common.exception.BusinessException;
+import me.north30.erp.common.util.QueryGuardUtil;
 
 import org.springframework.stereotype.Component;
 
@@ -31,14 +29,9 @@ public class MaterialCodeMapStrategy {
      * @throws BusinessException 11015 旧码映射已存在
      */
     public void requireMappingAvailable(String oldCode, String sourceDept, Long excludeId) {
-        LambdaQueryWrapper<BaseMaterialCodeMap> wrapper = new LambdaQueryWrapper<BaseMaterialCodeMap>()
-            .eq(BaseMaterialCodeMap::getOldCode, oldCode)
-            .eq(BaseMaterialCodeMap::getSourceDept, sourceDept)
-            .ne(excludeId != null, BaseMaterialCodeMap::getId, excludeId);
-        if (codeMapMapper.selectCount(wrapper) > 0) {
-            throw new BusinessException(BaseErrorCode.CODE_MAP_EXISTS,
-                "旧物料编码 " + oldCode + "（" + sourceDept + "）映射已存在");
-        }
+        QueryGuardUtil.requireAbsent(codeMapMapper.existsByOldCodeAndSourceDeptExcludingId(oldCode, sourceDept, excludeId),
+            BaseErrorCode.CODE_MAP_EXISTS,
+            "旧物料编码 " + oldCode + "（" + sourceDept + "）映射已存在");
     }
 
     /**
@@ -49,10 +42,7 @@ public class MaterialCodeMapStrategy {
      * @throws BusinessException 11002 新物料不存在
      */
     public BaseMaterial requireNewMaterialExists(Long newMaterialId) {
-        BaseMaterial material = materialMapper.selectById(newMaterialId);
-        if (material == null) {
-            throw new BusinessException(BaseErrorCode.MATERIAL_NOT_FOUND, "新物料不存在（id: " + newMaterialId + "）");
-        }
-        return material;
+        return QueryGuardUtil.requirePresent(materialMapper.selectById(newMaterialId),
+            BaseErrorCode.MATERIAL_NOT_FOUND, "新物料不存在（id: " + newMaterialId + "）");
     }
 }

@@ -1,11 +1,11 @@
 package me.north30.erp.base.material.strategy;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import me.north30.erp.base.common.enums.BaseErrorCode;
 import me.north30.erp.base.material.entity.BaseMaterial;
 import me.north30.erp.base.material.mapper.BaseMaterialMapper;
 import me.north30.erp.common.exception.BusinessException;
+import me.north30.erp.common.util.QueryGuardUtil;
 
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -34,12 +34,8 @@ public class MaterialDuplicateCheckStrategy {
      * @throws BusinessException 11001 编码已存在
      */
     public void requireCodeAvailable(String materialCode, Long excludeId) {
-        LambdaQueryWrapper<BaseMaterial> wrapper = new LambdaQueryWrapper<BaseMaterial>()
-            .eq(BaseMaterial::getMaterialCode, materialCode)
-            .ne(excludeId != null, BaseMaterial::getId, excludeId);
-        if (materialMapper.selectCount(wrapper) > 0) {
-            throw new BusinessException(BaseErrorCode.MATERIAL_CODE_EXISTS, "物料编码 " + materialCode + " 已存在");
-        }
+        QueryGuardUtil.requireAbsent(materialMapper.existsByMaterialCodeExcludingId(materialCode, excludeId),
+            BaseErrorCode.MATERIAL_CODE_EXISTS, "物料编码 " + materialCode + " 已存在");
     }
 
     /**
@@ -54,16 +50,8 @@ public class MaterialDuplicateCheckStrategy {
      */
     public void requireFourElementsAvailable(String materialName, String spec, String brand, String unit,
                                              Long excludeId) {
-        LambdaQueryWrapper<BaseMaterial> wrapper = new LambdaQueryWrapper<BaseMaterial>()
-            .eq(BaseMaterial::getMaterialName, materialName)
-            .eq(StringUtils.hasText(spec), BaseMaterial::getSpec, spec)
-            .isNull(!StringUtils.hasText(spec), BaseMaterial::getSpec)
-            .eq(StringUtils.hasText(brand), BaseMaterial::getBrand, brand)
-            .isNull(!StringUtils.hasText(brand), BaseMaterial::getBrand)
-            .eq(BaseMaterial::getUnit, unit)
-            .ne(excludeId != null, BaseMaterial::getId, excludeId)
-            .last("LIMIT 1");
-        BaseMaterial duplicated = materialMapper.selectOne(wrapper);
+        BaseMaterial duplicated = materialMapper
+            .selectOneByFourElementsExcludingId(materialName, spec, brand, unit, excludeId);
         if (duplicated != null) {
             throw new BusinessException(BaseErrorCode.MATERIAL_DUPLICATED,
                 "已存在相同物料（" + duplicated.getMaterialCode() + "），请确认是否重复");
@@ -76,9 +64,7 @@ public class MaterialDuplicateCheckStrategy {
      * @return 四要素规范化键 → 既有物料编码
      */
     public Map<String, String> loadFourElementIndex() {
-        List<BaseMaterial> rows = materialMapper.selectList(new LambdaQueryWrapper<BaseMaterial>()
-            .select(BaseMaterial::getMaterialCode, BaseMaterial::getMaterialName,
-                BaseMaterial::getSpec, BaseMaterial::getBrand, BaseMaterial::getUnit));
+        List<BaseMaterial> rows = materialMapper.listFourElementProjection();
         Map<String, String> index = new HashMap<>(rows.size());
         for (BaseMaterial row : rows) {
             index.putIfAbsent(fourElementKey(row.getMaterialName(), row.getSpec(), row.getBrand(), row.getUnit()),

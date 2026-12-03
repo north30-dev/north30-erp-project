@@ -6,6 +6,7 @@ import org.springframework.util.StringUtils;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import me.north30.erp.base.materialcategory.dto.CategoryTreeQueryDTO;
 import me.north30.erp.base.materialcategory.entity.BaseMaterialCategory;
 
 /**
@@ -13,9 +14,9 @@ import me.north30.erp.base.materialcategory.entity.BaseMaterialCategory;
  */
 public interface BaseMaterialCategoryMapper extends BaseMapper<BaseMaterialCategory> {
 
-    default Long countByCategoryCode(String categoryCode) {
-        return selectCount(new LambdaQueryWrapper<BaseMaterialCategory>()
-                .eq(BaseMaterialCategory::getCategoryCode, categoryCode));
+    default boolean existsByCategoryCode(String categoryCode) {
+        return exists(new LambdaQueryWrapper<BaseMaterialCategory>()
+            .eq(BaseMaterialCategory::getCategoryCode, categoryCode));
     }
 
     default Long countByParentId(Long parentId) {
@@ -23,18 +24,26 @@ public interface BaseMaterialCategoryMapper extends BaseMapper<BaseMaterialCateg
                 .eq(BaseMaterialCategory::getParentId, parentId));
     }
 
-    default List<BaseMaterialCategory> listSortedByParentId(Long parentId) {
+    default List<BaseMaterialCategory> listByParentId(Long parentId) {
         return selectList(new LambdaQueryWrapper<BaseMaterialCategory>()
                 .eq(BaseMaterialCategory::getParentId, parentId)
                 .orderByAsc(BaseMaterialCategory::getCategorySort)
                 .orderByAsc(BaseMaterialCategory::getId));
     }
 
-    default List<BaseMaterialCategory> listSortedEnabled(String categoryName, String categoryCode, Integer status) {
+    /**
+     * 分类列表查询：名称与编码模糊、状态精确（条件均可选），按 categorySort、id 升序排列。
+     *
+     * @param query 分类查询参数
+     * @return 分类列表（树形组装由 CategoryTreeStrategy 在内存完成）
+     */
+    default List<BaseMaterialCategory> listByQuery(CategoryTreeQueryDTO query) {
         return selectList(new LambdaQueryWrapper<BaseMaterialCategory>()
-            .like(StringUtils.hasText(categoryName), BaseMaterialCategory::getCategoryName, categoryName)
-            .like(StringUtils.hasText(categoryCode), BaseMaterialCategory::getCategoryCode, categoryCode)
-            .eq(status != null, BaseMaterialCategory::getStatus, status)
+            .like(StringUtils.hasText(query.categoryName()),
+                BaseMaterialCategory::getCategoryName, query.categoryName())
+            .like(StringUtils.hasText(query.categoryCode()),
+                BaseMaterialCategory::getCategoryCode, query.categoryCode())
+            .eq(query.status() != null, BaseMaterialCategory::getStatus, query.status())
             .orderByAsc(BaseMaterialCategory::getCategorySort)
             .orderByAsc(BaseMaterialCategory::getId));
     }

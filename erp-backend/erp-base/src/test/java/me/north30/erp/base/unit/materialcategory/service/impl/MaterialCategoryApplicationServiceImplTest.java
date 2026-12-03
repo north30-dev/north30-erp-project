@@ -81,7 +81,7 @@ class MaterialCategoryApplicationServiceImplTest {
         void shouldBuildTree_whenCategoriesExist() {
             BaseMaterialCategory root = CategoryTestFactory.level1(1L, "01", "电子料", 10);
             BaseMaterialCategory child = CategoryTestFactory.level2(3L, "0103", "芯片", 1L, 10);
-            given(materialCategoryDomainService.listCategories("电子料", null, null))
+            given(materialCategoryDomainService.listCategories(new CategoryTreeQueryDTO("电子料", null, null)))
                 .willReturn(List.of(root, child));
 
             List<CategoryTreeVO> tree = service.listTree(new CategoryTreeQueryDTO("电子料", null, null));
@@ -93,7 +93,7 @@ class MaterialCategoryApplicationServiceImplTest {
         @Test
         @DisplayName("无分类时返回空树")
         void shouldReturnEmpty_whenNoCategories() {
-            given(materialCategoryDomainService.listCategories(any(), any(), any())).willReturn(List.of());
+            given(materialCategoryDomainService.listCategories(any(CategoryTreeQueryDTO.class))).willReturn(List.of());
 
             assertThat(service.listTree(CategoryTestFactory.treeQueryDTO())).isEmpty();
         }

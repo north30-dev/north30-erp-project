@@ -6,7 +6,6 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import lombok.RequiredArgsConstructor;
@@ -52,8 +51,7 @@ public class MaterialDomainServiceImpl implements MaterialDomainService {
     @Override
     @Transactional(readOnly = true)
     public BaseMaterial requireMaterialByCode(String materialCode) {
-        return QueryGuardUtil.requirePresent(baseMaterialMapper.selectOne(new LambdaQueryWrapper<BaseMaterial>()
-                .eq(BaseMaterial::getMaterialCode, materialCode).last("LIMIT 1")),
+        return QueryGuardUtil.requirePresent(baseMaterialMapper.selectOneByMaterialCode(materialCode),
             BaseErrorCode.MATERIAL_NOT_FOUND, "物料 " + materialCode + " 不存在");
     }
 
@@ -79,8 +77,7 @@ public class MaterialDomainServiceImpl implements MaterialDomainService {
     @Override
     @Transactional(readOnly = true)
     public long countByCategoryId(Long categoryId) {
-        Long count = baseMaterialMapper.selectCount(new LambdaQueryWrapper<BaseMaterial>()
-            .eq(BaseMaterial::getCategoryId, categoryId));
+        Long count = baseMaterialMapper.countByCategoryId(categoryId);
         return count == null ? 0L : count;
     }
 

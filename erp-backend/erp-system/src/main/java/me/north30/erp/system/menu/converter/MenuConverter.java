@@ -60,6 +60,7 @@ public interface MenuConverter {
      * 实体 → 树节点 VO（children 由树构建逻辑装配）。
      */
     @Mapping(target = "children", ignore = true)
+    @Mapping(target = "withChildren", ignore = true)
     MenuNodeVO toMenuNodeVO(SysMenu menu);
 
     /**
@@ -67,5 +68,6 @@ public interface MenuConverter {
      */
     @Mapping(target = "menuId", source = "id")
     @Mapping(target = "children", ignore = true)
+    @Mapping(target = "withChildren", ignore = true)
     MenuTreeVO toMenuTreeVO(SysMenu menu);
 }

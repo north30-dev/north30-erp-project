@@ -41,4 +41,15 @@ public record MenuTreeVO(
 
     List<MenuTreeVO> children
 ) {
+
+    /**
+     * 派生带子节点的树节点（其余字段沿用当前值）。
+     *
+     * @param children 子节点列表（无子节点时为 null）
+     * @return 新树节点实例
+     */
+    public MenuTreeVO withChildren(List<MenuTreeVO> children) {
+        return new MenuTreeVO(menuId(), menuName(), menuType(), parentId(), path(),
+            component(), icon(), menuSort(), visible(), children);
+    }
 }

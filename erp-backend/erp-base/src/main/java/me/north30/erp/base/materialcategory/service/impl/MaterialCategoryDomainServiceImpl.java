@@ -14,6 +14,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 
 import lombok.RequiredArgsConstructor;
 import me.north30.erp.base.common.enums.BaseErrorCode;
+import me.north30.erp.base.materialcategory.dto.CategoryTreeQueryDTO;
 import me.north30.erp.base.materialcategory.entity.BaseMaterialCategory;
 import me.north30.erp.base.materialcategory.mapper.BaseMaterialCategoryMapper;
 import me.north30.erp.base.materialcategory.service.MaterialCategoryDomainService;
@@ -61,10 +62,8 @@ public class MaterialCategoryDomainServiceImpl implements MaterialCategoryDomain
     @Override
     @Transactional(readOnly = true)
     public void requireCodeAvailable(String categoryCode) {
-        Long exists = baseMaterialCategoryMapper.countByCategoryCode(categoryCode);
-        if (exists > 0) {
-            throw new BusinessException(BaseErrorCode.CATEGORY_CODE_EXISTS, "分类编码 " + categoryCode + " 已存在");
-        }
+        QueryGuardUtil.requireAbsent(baseMaterialCategoryMapper.existsByCategoryCode(categoryCode),
+            BaseErrorCode.CATEGORY_CODE_EXISTS, "分类编码 " + categoryCode + " 已存在");
     }
 
     @Override
@@ -97,15 +96,15 @@ public class MaterialCategoryDomainServiceImpl implements MaterialCategoryDomain
 
     @Override
     @Transactional(readOnly = true)
-    public List<BaseMaterialCategory> listCategories(String categoryName, String categoryCode, Integer status) {
-        return baseMaterialCategoryMapper.listSortedEnabled(categoryName, categoryCode, status);
+    public List<BaseMaterialCategory> listCategories(CategoryTreeQueryDTO query) {
+        return baseMaterialCategoryMapper.listByQuery(query);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<BaseMaterialCategory> listSiblings(Long parentId) {
         long pid = parentId == null ? ROOT_PARENT_ID : parentId;
-        return baseMaterialCategoryMapper.listSortedByParentId(pid);
+        return baseMaterialCategoryMapper.listByParentId(pid);
     }
 
     @Override

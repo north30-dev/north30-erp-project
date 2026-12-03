@@ -67,8 +67,7 @@ public class MenuTreeUtil {
             .sorted(MENU_SORT_COMPARATOR)
             .map(child -> attachChildren(child, childrenMap))
             .collect(Collectors.toList());
-        return new MenuTreeVO(menu.menuId(), menu.menuName(), menu.menuType(), menu.parentId(),
-            menu.path(), menu.component(), menu.icon(), menu.menuSort(), menu.visible(), attached);
+        return menu.withChildren(attached);
     }
 
     /**
@@ -103,9 +102,7 @@ public class MenuTreeUtil {
             .sorted(NODE_SORT_COMPARATOR)
             .map(child -> attachNodeChildren(child, childrenMap))
             .collect(Collectors.toList());
-        return new MenuNodeVO(node.id(), node.menuName(), node.parentId(), node.menuType(), node.path(),
-            node.component(), node.perms(), node.icon(), node.menuSort(), node.visible(), node.status(),
-            node.isSystem(), node.remark(), node.version(), attached);
+        return node.withChildren(attached);
     }
 
     /**

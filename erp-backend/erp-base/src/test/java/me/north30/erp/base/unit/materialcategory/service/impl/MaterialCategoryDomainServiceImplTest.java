@@ -93,7 +93,7 @@ class MaterialCategoryDomainServiceImplTest {
         @Test
         @DisplayName("编码已存在，抛 11007")
         void shouldThrow_whenCodeExists() {
-            given(baseMaterialCategoryMapper.countByCategoryCode("01")).willReturn(1L);
+            given(baseMaterialCategoryMapper.existsByCategoryCode("01")).willReturn(true);
 
             assertThatThrownBy(() -> service.requireCodeAvailable("01"))
                 .isInstanceOfSatisfying(BusinessException.class,
@@ -104,7 +104,7 @@ class MaterialCategoryDomainServiceImplTest {
         @Test
         @DisplayName("编码未占用，通过")
         void shouldPass_whenCodeAvailable() {
-            given(baseMaterialCategoryMapper.countByCategoryCode("09")).willReturn(0L);
+            given(baseMaterialCategoryMapper.existsByCategoryCode("09")).willReturn(false);
 
             assertThatCode(() -> service.requireCodeAvailable("09")).doesNotThrowAnyException();
         }
@@ -228,7 +228,7 @@ class MaterialCategoryDomainServiceImplTest {
         @Test
         @DisplayName("同级已有排序值时取 max+10")
         void shouldReturnMaxPlusTen_whenSiblingsExist() {
-            given(baseMaterialCategoryMapper.listSortedByParentId(0L))
+            given(baseMaterialCategoryMapper.listByParentId(0L))
                 .willReturn(List.of(
                     CategoryTestFactory.level1(1L, "01", "电子料", 10),
                     CategoryTestFactory.level1(2L, "02", "结构件", 30)));
@@ -239,7 +239,7 @@ class MaterialCategoryDomainServiceImplTest {
         @Test
         @DisplayName("空同级返回首个步长 10")
         void shouldReturnTen_whenNoSiblings() {
-            given(baseMaterialCategoryMapper.listSortedByParentId(0L))
+            given(baseMaterialCategoryMapper.listByParentId(0L))
                 .willReturn(List.of());
 
             assertThat(service.nextCategorySort(0L)).isEqualTo(10);
@@ -331,7 +331,7 @@ class MaterialCategoryDomainServiceImplTest {
             BaseMaterialCategory target = CategoryTestFactory.level1(2L, "02", "结构件", 20);
             BaseMaterialCategory third = CategoryTestFactory.level1(3L, "03", "标准件", 30);
             given(baseMaterialCategoryMapper.selectById(2L)).willReturn(target);
-            given(baseMaterialCategoryMapper.listSortedByParentId(0L))
+            given(baseMaterialCategoryMapper.listByParentId(0L))
                 .willReturn(List.of(first, target, third));
             given(baseMaterialCategoryMapper.updateById(any(BaseMaterialCategory.class))).willReturn(1);
 
@@ -352,7 +352,7 @@ class MaterialCategoryDomainServiceImplTest {
             BaseMaterialCategory first = CategoryTestFactory.level1(1L, "01", "电子料", 10);
             BaseMaterialCategory target = CategoryTestFactory.level1(2L, "02", "结构件", 20);
             given(baseMaterialCategoryMapper.selectById(2L)).willReturn(target);
-            given(baseMaterialCategoryMapper.listSortedByParentId(0L))
+            given(baseMaterialCategoryMapper.listByParentId(0L))
                 .willReturn(List.of(first, target));
 
             assertThatThrownBy(() -> service.moveCategory(2L, false))
@@ -368,7 +368,7 @@ class MaterialCategoryDomainServiceImplTest {
             BaseMaterialCategory target = CategoryTestFactory.level1(1L, "01", "电子料", 10);
             BaseMaterialCategory second = CategoryTestFactory.level1(2L, "02", "结构件", 20);
             given(baseMaterialCategoryMapper.selectById(1L)).willReturn(target);
-            given(baseMaterialCategoryMapper.listSortedByParentId(0L))
+            given(baseMaterialCategoryMapper.listByParentId(0L))
                 .willReturn(List.of(target, second));
             given(baseMaterialCategoryMapper.updateById(any(BaseMaterialCategory.class))).willReturn(0);
 

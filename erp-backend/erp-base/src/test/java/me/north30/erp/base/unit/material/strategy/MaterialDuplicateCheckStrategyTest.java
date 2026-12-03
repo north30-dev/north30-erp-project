@@ -11,8 +11,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-
 import me.north30.erp.base.common.enums.BaseErrorCode;
 import me.north30.erp.base.material.entity.BaseMaterial;
 import me.north30.erp.base.material.entity.BaseMaterialCodeMap;
@@ -27,7 +25,6 @@ import me.north30.erp.common.exception.BusinessException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
 /**
@@ -65,7 +62,7 @@ class MaterialDuplicateCheckStrategyTest {
         @Test
         @DisplayName("编码已存在，抛 11001")
         void shouldThrow_whenCodeExists() {
-            given(materialMapper.selectCount(any())).willReturn(1L);
+            given(materialMapper.existsByMaterialCodeExcludingId("0103000001", null)).willReturn(true);
 
             assertThatThrownBy(() -> duplicateCheckStrategy.requireCodeAvailable("0103000001", null))
                 .isInstanceOfSatisfying(BusinessException.class,
@@ -76,7 +73,7 @@ class MaterialDuplicateCheckStrategyTest {
         @Test
         @DisplayName("编码未占用，通过")
         void shouldPass_whenCodeAvailable() {
-            given(materialMapper.selectCount(any())).willReturn(0L);
+            given(materialMapper.existsByMaterialCodeExcludingId("0103000009", null)).willReturn(false);
 
             assertThatCode(() -> duplicateCheckStrategy.requireCodeAvailable("0103000009", null))
                 .doesNotThrowAnyException();
@@ -90,7 +87,7 @@ class MaterialDuplicateCheckStrategyTest {
         @Test
         @DisplayName("四要素与既有物料一致，抛 11008（含既有物料编码提示）")
         void shouldThrow_whenDuplicated() {
-            given(materialMapper.selectOne(any(LambdaQueryWrapper.class)))
+            given(materialMapper.selectOneByFourElementsExcludingId("电阻", null, null, "个", null))
                 .willReturn(MaterialTestFactory.material(9L, "0103000002", "电阻", 0));
 
             assertThatThrownBy(() -> duplicateCheckStrategy
@@ -103,7 +100,8 @@ class MaterialDuplicateCheckStrategyTest {
         @Test
         @DisplayName("无同要素物料，通过")
         void shouldPass_whenNotDuplicated() {
-            given(materialMapper.selectOne(any(LambdaQueryWrapper.class))).willReturn(null);
+            given(materialMapper.selectOneByFourElementsExcludingId("新电阻", "0603", "YAGEO", "个", null))
+                .willReturn(null);
 
             assertThatCode(() -> duplicateCheckStrategy
                 .requireFourElementsAvailable("新电阻", "0603", "YAGEO", "个", null))
@@ -121,7 +119,7 @@ class MaterialDuplicateCheckStrategyTest {
             BaseMaterial existing = MaterialTestFactory.material(9L, "0103000002", "电阻", 0);
             existing.setSpec("0603");
             existing.setBrand("YAGEO");
-            given(materialMapper.selectList(any(LambdaQueryWrapper.class))).willReturn(
+            given(materialMapper.listFourElementProjection()).willReturn(
                 java.util.List.of(existing));
 
             Map<String, String> index = duplicateCheckStrategy.loadFourElementIndex();
@@ -144,7 +142,7 @@ class MaterialDuplicateCheckStrategyTest {
         @Test
         @DisplayName("old_code + source_dept 已存在，抛 11015")
         void shouldThrow_whenMappingExists() {
-            given(codeMapMapper.selectCount(any())).willReturn(1L);
+            given(codeMapMapper.existsByOldCodeAndSourceDeptExcludingId("IC-001", "采购部", null)).willReturn(true);
 
             assertThatThrownBy(() -> codeMapStrategy.requireMappingAvailable("IC-001", "采购部", null))
                 .isInstanceOfSatisfying(BusinessException.class,
@@ -155,7 +153,7 @@ class MaterialDuplicateCheckStrategyTest {
         @Test
         @DisplayName("映射未占用，通过")
         void shouldPass_whenMappingAvailable() {
-            given(codeMapMapper.selectCount(any())).willReturn(0L);
+            given(codeMapMapper.existsByOldCodeAndSourceDeptExcludingId("IC-001", "采购部", null)).willReturn(false);
 
             assertThatCode(() -> codeMapStrategy.requireMappingAvailable("IC-001", "采购部", null))
                 .doesNotThrowAnyException();

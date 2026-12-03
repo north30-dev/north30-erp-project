@@ -48,7 +48,7 @@ public class MaterialCategoryApplicationServiceImpl implements MaterialCategoryA
     @Transactional(readOnly = true)
     public List<CategoryTreeVO> listTree(CategoryTreeQueryDTO query) {
         List<CategoryTreeVO> vos = materialCategoryDomainService
-            .listCategories(query.categoryName(), query.categoryCode(), query.status()).stream()
+            .listCategories(query).stream()
             .map(categoryConverter::toTreeVO)
             .toList();
         return categoryTreeStrategy.buildTree(vos);

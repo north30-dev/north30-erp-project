@@ -57,5 +57,6 @@ public interface DeptConverter {
      * 实体 → 组织树 VO（children 由树构建逻辑装配）。
      */
     @Mapping(target = "children", ignore = true)
+    @Mapping(target = "withChildren", ignore = true)
     DeptTreeVO toTreeVO(SysDept dept);
 }

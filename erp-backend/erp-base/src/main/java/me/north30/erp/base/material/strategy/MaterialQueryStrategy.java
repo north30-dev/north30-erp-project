@@ -1,6 +1,5 @@
 package me.north30.erp.base.material.strategy;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import me.north30.erp.base.material.dto.MaterialCodeMapQueryDTO;
@@ -11,12 +10,14 @@ import me.north30.erp.base.material.mapper.BaseMaterialCodeMapMapper;
 import me.north30.erp.base.material.mapper.BaseMaterialMapper;
 import me.north30.erp.common.constant.PageConstants;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 
 import java.util.List;
 
 /**
- * 物料查询策略：列表/导出查询条件构造、分页参数归一、旧码映射分页查询（IO 类，注入本域 Mapper）。
+ * 物料查询策略：物料/旧码映射分页查询与分页参数归一（IO 类，注入本域 Mapper）。
+ * <p>查询条件构造已收口至对应 Mapper 的 default 方法
+ * （{@link BaseMaterialMapper#selectPageByQuery} / {@link BaseMaterialMapper#listByQuery} /
+ * {@link BaseMaterialCodeMapMapper#selectPageByQuery}），本类只负责分页装配。</p>
  * <p>注意：接口文档 6.2.1 的 categoryId 筛选语义为"含下级"，其展开依赖分类域
  * 提供后代 ID 批量查询最小接口，本期跨域契约未覆盖，暂按精确匹配落地（偏差见任务报告）。</p>
  */
@@ -28,33 +29,14 @@ public class MaterialQueryStrategy {
     private final BaseMaterialCodeMapMapper codeMapMapper;
 
     /**
-     * 构建物料列表查询条件：编码/名称模糊，分类/类型/来源/状态/ABC/MRP 精确。
-     *
-     * @param query 查询参数
-     * @return LambdaQueryWrapper<BaseMaterial> 查询条件包装器（排序由调用方追加）
-     */
-    public LambdaQueryWrapper<BaseMaterial> buildListWrapper(MaterialQueryDTO query) {
-        return new LambdaQueryWrapper<BaseMaterial>()
-            .like(StringUtils.hasText(query.materialCode()), BaseMaterial::getMaterialCode, query.materialCode())
-            .like(StringUtils.hasText(query.materialName()), BaseMaterial::getMaterialName, query.materialName())
-            .eq(query.categoryId() != null, BaseMaterial::getCategoryId, query.categoryId())
-            .eq(query.materialType() != null, BaseMaterial::getMaterialType, query.materialType())
-            .eq(query.sourceType() != null, BaseMaterial::getSourceType, query.sourceType())
-            .eq(query.status() != null, BaseMaterial::getStatus, query.status())
-            .eq(StringUtils.hasText(query.abcClass()), BaseMaterial::getAbcClass, query.abcClass())
-            .eq(query.isMrpActive() != null, BaseMaterial::getIsMrpActive, query.isMrpActive());
-    }
-
-    /**
      * 物料分页查询（创建时间倒序）。
      *
      * @param query 查询参数
      * @return 物料分页结果
      */
     public Page<BaseMaterial> pageMaterials(MaterialQueryDTO query) {
-        return materialMapper.selectPage(
-            new Page<>(resolvePageNum(query.pageNum()), resolvePageSize(query.pageSize())),
-            buildListWrapper(query).orderByDesc(BaseMaterial::getCreateTime));
+        return materialMapper.selectPageByQuery(
+            new Page<>(resolvePageNum(query.pageNum()), resolvePageSize(query.pageSize())), query);
     }
 
     /**
@@ -64,25 +46,7 @@ public class MaterialQueryStrategy {
      * @return 物料列表
      */
     public List<BaseMaterial> listMaterials(MaterialQueryDTO query) {
-        return materialMapper.selectList(
-            buildListWrapper(query).orderByDesc(BaseMaterial::getCreateTime));
-    }
-
-    /**
-     * 构建旧码映射查询条件：旧编码/新物料编码模糊，来源部门/合并组/迁移批次精确。
-     *
-     * @param query 查询参数
-     * @return LambdaQueryWrapper<BaseMaterialCodeMap> 查询条件包装器（排序由调用方追加）
-     */
-    public LambdaQueryWrapper<BaseMaterialCodeMap> buildCodeMapWrapper(MaterialCodeMapQueryDTO query) {
-        return new LambdaQueryWrapper<BaseMaterialCodeMap>()
-            .like(StringUtils.hasText(query.oldCode()), BaseMaterialCodeMap::getOldCode, query.oldCode())
-            .like(StringUtils.hasText(query.newMaterialCode()),
-                BaseMaterialCodeMap::getNewMaterialCode, query.newMaterialCode())
-            .eq(StringUtils.hasText(query.sourceDept()), BaseMaterialCodeMap::getSourceDept, query.sourceDept())
-            .eq(StringUtils.hasText(query.mergeGroup()), BaseMaterialCodeMap::getMergeGroup, query.mergeGroup())
-            .eq(StringUtils.hasText(query.migrateBatch()),
-                BaseMaterialCodeMap::getMigrateBatch, query.migrateBatch());
+        return materialMapper.listByQuery(query);
     }
 
     /**
@@ -92,9 +56,8 @@ public class MaterialQueryStrategy {
      * @return 旧码映射分页结果
      */
     public Page<BaseMaterialCodeMap> pageCodeMaps(MaterialCodeMapQueryDTO query) {
-        return codeMapMapper.selectPage(
-            new Page<>(resolvePageNum(query.pageNum()), resolvePageSize(query.pageSize())),
-            buildCodeMapWrapper(query).orderByDesc(BaseMaterialCodeMap::getMigratedAt));
+        return codeMapMapper.selectPageByQuery(
+            new Page<>(resolvePageNum(query.pageNum()), resolvePageSize(query.pageSize())), query);
     }
 
     /**

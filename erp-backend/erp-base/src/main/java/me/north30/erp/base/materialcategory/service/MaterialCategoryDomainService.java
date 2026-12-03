@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import me.north30.erp.base.materialcategory.dto.CategoryTreeQueryDTO;
 import me.north30.erp.base.materialcategory.entity.BaseMaterialCategory;
 
 /**
@@ -65,12 +66,10 @@ public interface MaterialCategoryDomainService {
     /**
      * 按条件查询分类列表（categorySort ASC, id ASC，树构造一次查全量，禁 N+1）。
      *
-     * @param categoryName 分类名称（模糊，空则不过滤）
-     * @param categoryCode 分类编码（模糊，空则不过滤）
-     * @param status       状态（null 不过滤）
+     * @param query 分类查询参数（名称/编码模糊、状态精确，条件均可选）
      * @return 分类列表
      */
-    List<BaseMaterialCategory> listCategories(String categoryName, String categoryCode, Integer status);
+    List<BaseMaterialCategory> listCategories(CategoryTreeQueryDTO query);
 
     /**
      * 查询指定父级下的同级分类（categorySort ASC, id ASC，move 规范化重排用）。

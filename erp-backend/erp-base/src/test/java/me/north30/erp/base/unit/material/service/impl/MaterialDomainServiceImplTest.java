@@ -110,7 +110,7 @@ class MaterialDomainServiceImplTest {
         @Test
         @DisplayName("按编码查询不存在，抛 11002")
         void shouldThrowByCode_whenMissing() {
-            given(baseMaterialMapper.selectOne(any())).willReturn(null);
+            given(baseMaterialMapper.selectOneByMaterialCode("0103999999")).willReturn(null);
 
             assertThatThrownBy(() -> service.requireMaterialByCode("0103999999"))
                 .isInstanceOfSatisfying(BusinessException.class,
@@ -126,7 +126,7 @@ class MaterialDomainServiceImplTest {
         @Test
         @DisplayName("有挂载物料返回计数")
         void shouldReturnCount_whenMaterialsMounted() {
-            given(baseMaterialMapper.selectCount(any())).willReturn(5L);
+            given(baseMaterialMapper.countByCategoryId(3L)).willReturn(5L);
 
             assertThat(service.countByCategoryId(3L)).isEqualTo(5L);
         }
@@ -134,7 +134,7 @@ class MaterialDomainServiceImplTest {
         @Test
         @DisplayName("无挂载物料返回 0")
         void shouldReturnZero_whenNoMaterials() {
-            given(baseMaterialMapper.selectCount(any())).willReturn(null);
+            given(baseMaterialMapper.countByCategoryId(3L)).willReturn(null);
 
             assertThat(service.countByCategoryId(3L)).isZero();
         }
