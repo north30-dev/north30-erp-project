@@ -56,8 +56,8 @@ public record CategoryTreeVO(
      * @return 新树节点实例
      */
     public CategoryTreeVO withChildren(List<CategoryTreeVO> children) {
-        return new CategoryTreeVO(id, categoryCode, categoryName, parentId,
-            categoryLevel, isLeaf, categorySort, status, remark, version,
-            materialCount, children);
+        return new CategoryTreeVO(id(), categoryCode(), categoryName(), parentId(),
+            categoryLevel(), isLeaf(), categorySort(), status(), remark(), version(),
+            materialCount(), children);
     }
 }
