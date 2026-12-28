@@ -43,6 +43,8 @@
         <groovy4.version>4.0.22</groovy4.version>
         <!-- Lombok 与 MapStruct 注解处理器协作桥接 -->
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
+        <!-- ArchUnit：后端架构测试（erp-bootstrap test scope，默认 mvn test 执行） -->
+        <archunit.version>1.4.2</archunit.version>
         <!-- surefire 排除组：默认排除 @Tag("integration") 集成测试；it profile 覆盖为不存在的组名 -->
         <it.excluded.groups>integration</it.excluded.groups>
     </properties>
@@ -97,6 +99,12 @@
                 <groupId>org.springdoc</groupId>
                 <artifactId>springdoc-openapi-starter-common</artifactId>
                 <version>${springdoc-openapi.version}</version>
+            </dependency>
+            <!-- ArchUnit：架构测试（版本管控，test scope 依赖在 erp-bootstrap 声明） -->
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit-junit5</artifactId>
+                <version>${archunit.version}</version>
             </dependency>
             <!-- REST Assured：API 集成测试（版本管控，test scope 依赖在 erp-bootstrap 声明） -->
             <dependency>
