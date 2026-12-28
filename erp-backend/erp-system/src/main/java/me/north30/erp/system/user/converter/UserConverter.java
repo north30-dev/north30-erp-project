@@ -20,8 +20,6 @@ import org.mapstruct.ReportingPolicy;
 
 /**
  * 用户域对象转换器（MapStruct 编译期生成，全项目唯一转换方案）。
- * <p>与 MyBatis 的 {@code org.apache.ibatis.annotations.Mapper} 无关，勿混淆；
- * MapperScan 只扫描 {@code **.mapper} 包，不会加载本接口。</p>
  * <p>ignoreByDefault + 显式声明映射字段：目标字段未声明映射即不拷贝，杜绝静默丢字段。</p>
  */
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING, unmappedTargetPolicy = ReportingPolicy.ERROR)

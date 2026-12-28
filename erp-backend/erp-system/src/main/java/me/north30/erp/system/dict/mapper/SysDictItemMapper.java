@@ -10,7 +10,6 @@ import me.north30.erp.system.dict.entity.SysDictItem;
 import me.north30.erp.system.dict.vo.DictItemCountVO;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
-import org.springframework.util.StringUtils;
 
 /**
  * 字典项表 Mapper。

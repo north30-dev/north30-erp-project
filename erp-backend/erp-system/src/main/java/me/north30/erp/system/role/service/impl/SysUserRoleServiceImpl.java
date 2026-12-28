@@ -6,7 +6,6 @@ import me.north30.erp.system.role.mapper.SysUserRoleMapper;
 import me.north30.erp.system.role.service.SysUserRoleService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
 
 import java.util.Collection;
 import java.util.List;

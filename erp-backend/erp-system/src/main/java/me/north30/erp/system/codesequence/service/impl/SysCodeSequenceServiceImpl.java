@@ -4,12 +4,14 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.north30.erp.common.result.PageResult;
+import me.north30.erp.common.spi.CodeGenerator;
 import me.north30.erp.common.util.QueryGuardUtil;
 import me.north30.erp.common.util.UpdateGuardUtil;
 import me.north30.erp.system.codesequence.converter.CodeSequenceConverter;
 import me.north30.erp.system.codesequence.dto.CodeSequenceQueryDTO;
 import me.north30.erp.system.codesequence.dto.CodeSequenceResetDTO;
 import me.north30.erp.system.codesequence.entity.SysCodeSequence;
+import me.north30.erp.system.codesequence.strategy.SysCodeSequenceGenerator;
 import me.north30.erp.system.common.enums.SystemErrorCode;
 import me.north30.erp.system.common.util.PageParamResolver;
 import me.north30.erp.system.codesequence.mapper.SysCodeSequenceMapper;
@@ -23,7 +25,7 @@ import java.util.List;
 
 /**
  * 单据编号序列服务实现。
- * <p>仅提供分页查询与流水重置；发号逻辑由业务模块实现。重置仅允许"向下重置至未使用区间"，
+ * <p>仅提供分页查询与流水重置；发号逻辑由同模块 {@link SysCodeSequenceGenerator} 实现 {@link CodeGenerator}。重置仅允许"向下重置至未使用区间"，
  * 目标流水号不得小于当前已用值；目标值相同时幂等跳过更新。</p>
  */
 @Slf4j

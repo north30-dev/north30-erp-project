@@ -4,10 +4,10 @@ import java.util.List;
 
 /**
  * 当前用户信息响应 VO（接口文档 4.5）。
- * 
+ *
  * @param userId 用户 ID
- * @param userCode 用户编码（登录名）
- * @param username 用户名（登录名）
+ * @param userCode 用户编号
+ * @param username 登录用户名
  * @param realName 真实姓名
  * @param deptId 部门 ID
  * @param deptName 部门名称

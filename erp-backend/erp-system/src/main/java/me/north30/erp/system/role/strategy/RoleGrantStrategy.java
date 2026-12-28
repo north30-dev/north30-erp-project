@@ -22,6 +22,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class RoleGrantStrategy {
 
+    /** 数据范围明细默认字段掩码（未传时取 0） */
+    private static final int DEFAULT_FIELD_MASK = 0;
+
     private final SysRoleMenuMapper sysRoleMenuMapper;
     private final SysRoleDataScopeMapper sysRoleDataScopeMapper;
     private final RoleConverter roleConverter;
@@ -77,7 +80,7 @@ public class RoleGrantStrategy {
         }
         scope.setDeptIds(deptIds);
         scope.setUserIds(userIds);
-        scope.setFieldMask(item.fieldMask() == null ? 0 : item.fieldMask());
+        scope.setFieldMask(item.fieldMask() == null ? DEFAULT_FIELD_MASK : item.fieldMask());
         return scope;
     }
 }

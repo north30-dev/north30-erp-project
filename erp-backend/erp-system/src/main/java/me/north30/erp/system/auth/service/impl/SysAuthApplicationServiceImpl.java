@@ -34,6 +34,7 @@ import me.north30.erp.system.auth.vo.CurrentUserVO;
 import me.north30.erp.system.auth.vo.LoginVO;
 import me.north30.erp.system.auth.vo.LogoutVO;
 import me.north30.erp.system.menu.vo.MenuTreeVO;
+import me.north30.erp.system.role.enums.DataScopeEnum;
 import me.north30.erp.system.auth.vo.RefreshTokenVO;
 import me.north30.erp.system.auth.vo.UserPermsVO;
 import org.springframework.data.redis.RedisConnectionFailureException;
@@ -63,6 +64,9 @@ import java.util.concurrent.TimeUnit;
 public class SysAuthApplicationServiceImpl implements SysAuthApplicationService {
 
     private static final DateTimeFormatter DATETIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    /** Redis 会话白名单占位值（仅以 key 存在性表达有效会话） */
+    private static final String SESSION_MARKER = "1";
 
     private final StringRedisTemplate stringRedisTemplate;
     private final JwtTokenProvider jwtTokenProvider;
@@ -146,9 +150,9 @@ public class SysAuthApplicationServiceImpl implements SysAuthApplicationService 
         // 10. 事务提交后写 Redis 会话白名单（登出/停用即时失效的关键）
         try {
             stringRedisTemplate.opsForValue().set(RedisKeyConstants.sessionKey(user.getId(), access.jti()),
-                "1", access.ttlSeconds(), TimeUnit.SECONDS);
+                SESSION_MARKER, access.ttlSeconds(), TimeUnit.SECONDS);
             stringRedisTemplate.opsForValue().set(RedisKeyConstants.sessionRefreshKey(user.getId(), refresh.jti()),
-                "1", refresh.ttlSeconds(), TimeUnit.SECONDS);
+                SESSION_MARKER, refresh.ttlSeconds(), TimeUnit.SECONDS);
         } catch (RedisConnectionFailureException e) {
             log.warn("会话写入 Redis 失败，降级为仅验签模式：{}", e.getMessage());
         }
@@ -199,7 +203,7 @@ public class SysAuthApplicationServiceImpl implements SysAuthApplicationService 
         loginLogStrategy.record(userId, username, LoginTypeEnum.REFRESH, true, null);
         try {
             stringRedisTemplate.opsForValue().set(RedisKeyConstants.sessionKey(userId, access.jti()),
-                "1", access.ttlSeconds(), TimeUnit.SECONDS);
+                SESSION_MARKER, access.ttlSeconds(), TimeUnit.SECONDS);
         } catch (RedisConnectionFailureException e) {
             log.warn("会话重写 Redis 失败，降级为仅验签模式：{}", e.getMessage());
         }
@@ -214,7 +218,7 @@ public class SysAuthApplicationServiceImpl implements SysAuthApplicationService 
             stringRedisTemplate.delete(RedisKeyConstants.sessionKey(currentUser.userId(), currentUser.jti()));
             stringRedisTemplate.delete(RedisKeyConstants.sessionRefreshKey(currentUser.userId(), currentUser.refreshJti()));
             stringRedisTemplate.opsForValue().set(RedisKeyConstants.refreshInvalidKey(currentUser.userId(), currentUser.refreshJti()),
-                "1", jwtTokenProvider.getProperties().getRefreshTtl().toSeconds(), TimeUnit.SECONDS);
+                SESSION_MARKER, jwtTokenProvider.getProperties().getRefreshTtl().toSeconds(), TimeUnit.SECONDS);
         } catch (RedisConnectionFailureException e) {
             log.warn("登出清理 Redis 失败，已降级处理：{}", e.getMessage());
         }
@@ -232,7 +236,7 @@ public class SysAuthApplicationServiceImpl implements SysAuthApplicationService 
         }
         UserSecurityData securityData = userAccessService.loadByUserId(user.getId());
         List<String> roleCodes = securityData != null ? securityData.roleCodes() : List.of();
-        Integer dataScope = securityData != null ? securityData.widestDataScope() : 6;
+        Integer dataScope = securityData != null ? securityData.widestDataScope() : DataScopeEnum.SELF_ONLY.getCode();
         return new CurrentUserVO(
             user.getId(),
             user.getUserCode(),

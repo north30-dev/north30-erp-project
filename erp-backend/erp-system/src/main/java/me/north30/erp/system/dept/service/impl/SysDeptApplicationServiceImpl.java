@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import me.north30.erp.common.util.DateTimeFormatUtil;
 import me.north30.erp.common.util.UpdateGuardUtil;
 import me.north30.erp.system.common.util.DeptTreeUtil;
+import me.north30.erp.system.common.vo.DeleteResultVO;
 import me.north30.erp.system.common.util.SiblingSortUtil;
 import me.north30.erp.system.dept.converter.DeptConverter;
 import me.north30.erp.system.dept.dto.DeptCreateDTO;
@@ -35,9 +36,6 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class SysDeptApplicationServiceImpl implements SysDeptApplicationService {
-
-    /** 逻辑删除标记 */
-    private static final int DELETED = 1;
 
     private final SysDeptMapper sysDeptMapper;
     private final SysDeptDomainService sysDeptService;
@@ -104,7 +102,7 @@ public class SysDeptApplicationServiceImpl implements SysDeptApplicationService 
         sysDeptService.requireDeptHasNoChildren(dept);
         sysDeptService.requireDeptHasNoUsers(dept);
         sysDeptMapper.deleteById(id);
-        return new DeptMutationVO(id, null, null, null, DELETED);
+        return new DeptMutationVO(id, null, null, null, DeleteResultVO.DELETED);
     }
 
     @Override
@@ -120,7 +118,7 @@ public class SysDeptApplicationServiceImpl implements SysDeptApplicationService 
         UpdateGuardUtil.checkOptimisticLockConflict(sysDeptMapper.updateById(patch));
         return new DeptStatusVO(dept.getStatus());
     }
-    
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void move(Long id, DeptMoveDTO dto) {

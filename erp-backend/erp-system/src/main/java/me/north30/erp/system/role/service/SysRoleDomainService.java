@@ -1,6 +1,7 @@
 package me.north30.erp.system.role.service;
 
 import me.north30.erp.system.role.entity.SysRole;
+import me.north30.erp.system.common.enums.SystemErrorCode;
 
 import java.util.Collection;
 import java.util.List;
@@ -19,7 +20,7 @@ public interface SysRoleDomainService {
     SysRole getById(Long id);
 
     /**
-     * 按角色编码查询（逻辑删除过滤）。 
+     * 按角色编码查询（逻辑删除过滤）。
      * @param roleCode 角色编码
      * @return 角色实体
      */
@@ -48,7 +49,7 @@ public interface SysRoleDomainService {
     boolean createRole(SysRole role);
 
     /**
-     * 校验角色存在，不存在抛 18018（@TableLogic 自动过滤已删除行）。
+     * 校验角色存在，不存在抛 {@link SystemErrorCode#ROLE_NOT_FOUND}（@TableLogic 自动过滤已删除行）。
      * @param id 角色 ID
      * @return 角色实体
      */
