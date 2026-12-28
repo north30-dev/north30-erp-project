@@ -143,13 +143,16 @@ public class SysMenuApplicationServiceImpl implements SysMenuApplicationService 
         SysMenu menu = sysMenuDomainService.requireMenu(id);
         // 内置菜单不可删除（18039）
         menu.requireNotSystem();
-        Long childCount = sysMenuMapper.countByParentId(id);
-        QueryGuardUtil.requireCountZero(childCount,
-            SystemErrorCode.MENU_HAS_CHILDREN, "菜单 " + menu.getMenuName() + " 存在子节点，不可删除");
-        if (sysRoleMenuService.existsByMenuId(id)) {
-            throw new BusinessException(SystemErrorCode.MENU_REFERENCED_BY_ROLE,
-                "菜单 " + menu.getMenuName() + " 已被角色引用，不可删除");
-        }
+
+        // 校验菜单是否存在子节点
+        QueryGuardUtil.requireCountZero(sysMenuMapper.countByParentId(id),
+                                        SystemErrorCode.MENU_HAS_CHILDREN,
+                                        "菜单 " + menu.getMenuName() + " 存在子节点，不可删除");
+
+        // 校验菜单是否被角色引用
+        QueryGuardUtil.requireAbsent(sysRoleMenuService.existsByMenuId(id),
+                                     SystemErrorCode.MENU_REFERENCED_BY_ROLE,
+                                     "菜单 " + menu.getMenuName() + " 已被角色引用，不可删除");
         sysMenuMapper.deleteById(id);
         return DeleteResultVO.deleted(id);
     }

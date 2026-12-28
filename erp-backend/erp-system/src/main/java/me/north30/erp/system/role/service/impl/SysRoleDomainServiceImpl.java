@@ -66,15 +66,14 @@ public class SysRoleDomainServiceImpl implements SysRoleDomainService {
     @Override
     @Transactional(readOnly = true)
     public SysRole requireRole(Long id) {
-        return QueryGuardUtil.requirePresent(sysRoleMapper.selectById(id), SystemErrorCode.ROLE_NOT_FOUND, "角色 " + id + " 不存在");
+        return QueryGuardUtil.requirePresent(sysRoleMapper.selectById(id),
+                                             SystemErrorCode.ROLE_NOT_FOUND, "角色 " + id + " 不存在");
     }
 
     @Override
     @Transactional(readOnly = true)
     public void requireRoleCodeAvailable(String roleCode) {
-        if (getByRoleCode(roleCode) != null) {
-            throw new BusinessException(SystemErrorCode.ROLE_CODE_EXISTS,
-                "角色编码 " + roleCode + " 已存在");
-        }
+        QueryGuardUtil.requireAbsent(sysRoleMapper.selectOneByRoleCode(roleCode),
+                                     SystemErrorCode.ROLE_CODE_EXISTS, "角色编码 " + roleCode + " 已存在");
     }
 }

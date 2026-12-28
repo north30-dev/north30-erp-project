@@ -49,5 +49,4 @@ public interface BaseMaterialCategoryMapper extends BaseMapper<BaseMaterialCateg
     }
 
 
-
 }

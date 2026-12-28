@@ -1,5 +1,6 @@
 package me.north30.erp.system.dept.entity;
 
+import java.util.Arrays;
 import java.util.Objects;
 
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -121,4 +122,17 @@ public class SysDept extends BaseEntity {
         return !Objects.equals(parentId, newParentId);
     }
 
+    /**
+     * 判断自身是否位于指定组织之下（祖级路径 ancestors 包含该组织 ID）。
+     *
+     * @param deptId 祖先组织 ID
+     * @return true-是该组织的下级
+     */
+    public boolean isDescendantOf(Long deptId) {
+        if (ancestors == null || deptId == null) {
+            return false;
+        }
+        return Arrays.stream(ancestors.split(","))
+            .anyMatch(part -> part.trim().equals(String.valueOf(deptId)));
+    }
 }

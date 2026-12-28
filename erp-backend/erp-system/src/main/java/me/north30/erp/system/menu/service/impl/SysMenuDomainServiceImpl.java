@@ -149,12 +149,9 @@ public class SysMenuDomainServiceImpl implements SysMenuDomainService {
         if (Integer.valueOf(1).equals(menu.getIsSystem())) {
             return true;
         }
-        for (SysMenu child : menuMap.values()) {
-            if (menuId.equals(child.getParentId()) && containsSystem(child.getId(), menuMap)) {
-                return true;
-            }
-        }
-        return false;
+        return menuMap.values().stream()
+            .filter(child -> menuId.equals(child.getParentId()))
+            .anyMatch(child -> containsSystem(child.getId(), menuMap));
     }
 
     @Override
@@ -166,11 +163,8 @@ public class SysMenuDomainServiceImpl implements SysMenuDomainService {
     @Override
     @Transactional(readOnly = true)
     public SysMenu requireMenu(Long id) {
-        SysMenu menu = sysMenuMapper.selectById(id);
-        if (menu == null) {
-            throw new BusinessException(SystemErrorCode.MENU_NOT_FOUND);
-        }
-        return menu;
+        return QueryGuardUtil.requirePresent(sysMenuMapper.selectById(id),
+                                             SystemErrorCode.MENU_NOT_FOUND);
     }
 
     @Override
@@ -181,7 +175,7 @@ public class SysMenuDomainServiceImpl implements SysMenuDomainService {
             return;
         }
         QueryGuardUtil.requireAbsent(sysMenuMapper.existsByPermsExcludingId(perms, excludeId),
-            SystemErrorCode.MENU_PERMS_DUPLICATED, "权限标识 " + perms + " 已存在");
+                                     SystemErrorCode.MENU_PERMS_DUPLICATED, "权限标识 " + perms + " 已存在");
     }
 
     @Override
@@ -193,9 +187,7 @@ public class SysMenuDomainServiceImpl implements SysMenuDomainService {
             return;
         }
         SysMenu parent = sysMenuMapper.selectById(parentId);
-        if (parent == null) {
-            throw new BusinessException(SystemErrorCode.MENU_NOT_FOUND, "上级菜单不存在或已删除");
-        }
+        QueryGuardUtil.requirePresent(parent, SystemErrorCode.MENU_NOT_FOUND, "上级菜单不存在或已删除");
         // 父子类型配对：按钮下禁建子（18023），其余配对违规抛 10001
         SysMenu.requireValidChildType(parent.getMenuType(), childType);
     }

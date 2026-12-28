@@ -3,6 +3,7 @@ package me.north30.erp.system.user.service.impl;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.north30.erp.common.util.QueryGuardUtil;
 import me.north30.erp.common.util.UpdateGuardUtil;
 import me.north30.erp.common.exception.BusinessException;
 import me.north30.erp.common.result.PageResult;
@@ -177,10 +178,9 @@ public class SysUserApplicationServiceImpl implements SysUserApplicationService 
         // 内置管理员不可删除（18012）
         user.requireNotAdmin();
         // 存在角色分配即视为被引用，拒绝删除（18013）
-        if (userRoleStrategy.countByUserId(id) > 0) {
-            throw new BusinessException(SystemErrorCode.USER_REFERENCED,
-                "用户 " + user.getUsername() + " 已分配角色，不可删除（请先解除角色分配或选择停用）");
-        }
+        QueryGuardUtil.requireCountZero(userRoleStrategy.countByUserId(id),
+                                        SystemErrorCode.USER_REFERENCED,
+                                        "用户 " + user.getUsername() + " 已分配角色，不可删除（请先解除角色分配或选择停用）");
         // @TableLogic 逻辑删除，禁止物理 DELETE
         sysUserMapper.deleteById(id);
         return DeleteResultVO.deleted(id);
@@ -232,7 +232,8 @@ public class SysUserApplicationServiceImpl implements SysUserApplicationService 
         // 内置管理员密码不可重置（18012），防止普通管理员重置超管密码后接管账号
         user.requireNotAdmin();
         // 缺省时服务端生成随机口令；指定口令则校验复杂度（18009）
-        String initialPassword = StringUtils.hasText(dto.newPassword()) ? dto.newPassword() : PasswordStrategy.generate();
+        String initialPassword = StringUtils.hasText(dto.newPassword()) ? dto.newPassword()
+                : PasswordStrategy.generate();
         PasswordStrategy.checkOrThrow(initialPassword);
         // password_update_time 置空触发下次登录强制改密（接口文档 5.1.7 forceChangeOnLogin=true 口径），
         // 密码更新与口令修改时间置 NULL 收口于 SysUserMapper.updatePassword

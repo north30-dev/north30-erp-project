@@ -1,5 +1,8 @@
 package me.north30.erp.system.security;
 
+import java.util.stream.Collector;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import me.north30.erp.common.constant.RedisKeyConstants;
 import me.north30.erp.common.jwt.JwtTokenProvider;
 import me.north30.erp.system.auth.service.UserAccessService;
@@ -56,13 +59,12 @@ public class JwtLoginUserConverter implements Converter<Jwt, AbstractAuthenticat
         if (data == null || data.status() == null || data.status() != 1) {
             throw new DisabledException("账号已停用或不存在");
         }
-        Set<GrantedAuthority> authorities = new LinkedHashSet<>();
-        for (String roleCode : data.roleCodes()) {
-            authorities.add(new SimpleGrantedAuthority("ROLE_" + roleCode));
-        }
-        for (String perm : data.perms()) {
-            authorities.add(new SimpleGrantedAuthority(perm));
-        }
+        
+        Set<GrantedAuthority> authorities = Stream.concat(data.roleCodes().stream().map(role -> "ROLE_" + role),
+                                                          data.perms().stream())
+            .map(SimpleGrantedAuthority::new)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+
         LoginUser loginUser = new LoginUser(userId, username, jti,
             jwt.getClaimAsString(JwtTokenProvider.CLAIM_REFRESH_JTI));
         return new UsernamePasswordAuthenticationToken(loginUser, null, authorities);

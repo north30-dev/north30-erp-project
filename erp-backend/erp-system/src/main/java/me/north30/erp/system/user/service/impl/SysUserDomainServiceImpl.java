@@ -94,9 +94,8 @@ public class SysUserDomainServiceImpl implements SysUserDomainService {
     @Override
     @Transactional(readOnly = true)
     public void requireUsernameAvailable(String username) {
-        if (sysUserMapper.existsByUsername(username)) {
-            throw new BusinessException(SystemErrorCode.USERNAME_EXISTS, "用户名 " + username + " 已存在");
-        }
+        QueryGuardUtil.requireAbsent(sysUserMapper.existsByUsername(username),
+                                     SystemErrorCode.USERNAME_EXISTS, "用户名 " + username + " 已存在");
     }
 
     /**
@@ -107,9 +106,8 @@ public class SysUserDomainServiceImpl implements SysUserDomainService {
     @Override
     @Transactional(readOnly = true)
     public void requireUserCodeAvailable(String userCode) {
-        if (sysUserMapper.existsByUserCode(userCode)) {
-            throw new BusinessException(SystemErrorCode.USER_CODE_EXISTS, "用户编号 " + userCode + " 已存在");
-        }
+        QueryGuardUtil.requireAbsent(sysUserMapper.existsByUserCode(userCode),
+                                    SystemErrorCode.USER_CODE_EXISTS, "用户编号 " + userCode + " 已存在");
     }
 
     /**
