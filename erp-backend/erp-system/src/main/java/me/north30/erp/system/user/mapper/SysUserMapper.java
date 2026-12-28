@@ -15,22 +15,44 @@ import org.springframework.util.StringUtils;
  * 用户表 Mapper。
  */
 public interface SysUserMapper extends BaseMapper<SysUser> {
-
+    /**
+     * 通过用户名查询用户。
+     *
+     * @param username 用户名
+     * @return 用户
+     */
     default SysUser selectOneByUsername(String username) {
         return selectOne(new LambdaQueryWrapper<SysUser>()
             .eq(SysUser::getUsername, username));
     }
 
+    /**
+     * 通过部门ID统计用户数量。
+     * @param deptId  部门ID
+     * @return 用户数量
+     */
     default Long countUsersByDeptId(Long deptId) {
         return selectCount(new LambdaQueryWrapper<SysUser>()
             .eq(SysUser::getDeptId, deptId));
     }
 
+    /**
+     * 通过用户名判断用户是否存在
+     *
+     * @param username 用户名
+     * @return 用户是否存在
+     */
     default boolean existsByUsername(String username) {
         return exists(new LambdaQueryWrapper<SysUser>()
             .eq(SysUser::getUsername, username));
     }
 
+    /**
+     * 根据用户编号判断用户是否存在
+     *
+     * @param userCode 用户编号
+     * @return 用户是否存在
+     */
     default boolean existsByUserCode(String userCode) {
         return exists(new LambdaQueryWrapper<SysUser>()
             .eq(SysUser::getUserCode, userCode));

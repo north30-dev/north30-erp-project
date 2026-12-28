@@ -2,6 +2,7 @@ package me.north30.erp.base.bom.converter;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import me.north30.erp.base.bom.dto.BomCreateDTO;
@@ -155,7 +156,7 @@ public interface BomConverter {
      * 时间 → "yyyy-MM-dd HH:mm:ss" 字符串（委托 DateTimeFormatUtil，null 安全）。
      */
     @Named("formatTime")
-    default String formatTime(java.time.LocalDateTime time) {
+    default String formatTime(LocalDateTime time) {
         return DateTimeFormatUtil.format(time);
     }
 }

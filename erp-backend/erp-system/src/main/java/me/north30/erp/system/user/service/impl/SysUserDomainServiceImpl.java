@@ -3,6 +3,7 @@ package me.north30.erp.system.user.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import me.north30.erp.common.exception.BusinessException;
+import me.north30.erp.common.util.QueryGuardUtil;
 import me.north30.erp.system.common.enums.SystemErrorCode;
 import me.north30.erp.system.security.SecurityUtils;
 import me.north30.erp.system.user.entity.SysUser;
@@ -24,7 +25,7 @@ public class SysUserDomainServiceImpl implements SysUserDomainService {
 
     /**
      * 根据用户名查询用户。
-     * 
+     *
      * @param username 用户名。
      * @return 用户实体。
      */
@@ -55,11 +56,9 @@ public class SysUserDomainServiceImpl implements SysUserDomainService {
     @Override
     @Transactional(readOnly = true)
     public SysUser requireUser(Long id) {
-        SysUser user = sysUserMapper.selectById(id);
-        if (user == null) {
-            throw new BusinessException(SystemErrorCode.USER_NOT_FOUND, "用户 " + id + " 不存在");
-        }
-        return user;
+        return QueryGuardUtil.requirePresent(sysUserMapper.selectById(id),
+                                             SystemErrorCode.USER_NOT_FOUND, "用户 " + id + " 不存在");
+
     }
 
     /**
@@ -116,7 +115,7 @@ public class SysUserDomainServiceImpl implements SysUserDomainService {
 
     /**
      * 新增用户。
-     * 
+     *
      * @param user 用户实体。
      * @return 是否新增成功。
      */
@@ -128,7 +127,7 @@ public class SysUserDomainServiceImpl implements SysUserDomainService {
 
     /**
      * 更新用户。
-     * 
+     *
      * @param user 用户实体。
      * @return 是否更新成功。
      */
@@ -140,7 +139,7 @@ public class SysUserDomainServiceImpl implements SysUserDomainService {
 
     /**
      * 更新用户最后登录信息。
-     * 
+     *
      * @param userId 用户 ID。
      * @param loginIp 登录 IP。
      * @param loginTime 登录时间。

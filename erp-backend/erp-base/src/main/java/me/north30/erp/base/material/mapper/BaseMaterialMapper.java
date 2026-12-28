@@ -121,4 +121,6 @@ public interface BaseMaterialMapper extends BaseMapper<BaseMaterial> {
             .eq(query.isMrpActive() != null, BaseMaterial::getIsMrpActive, query.isMrpActive())
             .orderByDesc(BaseMaterial::getCreateTime);
     }
+
+    
 }
