@@ -9,7 +9,8 @@ import me.north30.erp.common.mybatis.BaseEntity;
 import me.north30.erp.system.common.enums.SystemErrorCode;
 
 /**
- * 单据编号序列表（sys_code_sequence）：前缀 + YYYYMM + 流水，唯一键 biz_type + period。
+ * 单据编号序列表（sys_code_sequence）：prefix + period + 流水，唯一键 biz_type + period。
+ * <p>取号键 period 实际按 prefix 使用（按前缀隔离递增），并非日期期间。</p>
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -22,7 +23,7 @@ public class SysCodeSequence extends BaseEntity {
     /** 编号前缀（SO/PO/GR/MO/FZ/T 等） */
     private String prefix;
 
-    /** 期间 YYYYMM（按月重置） */
+    /** 取号键（实际传 prefix，按前缀隔离递增） */
     private String period;
 
     /** 当前已用流水号（原子递增） */
@@ -33,7 +34,7 @@ public class SysCodeSequence extends BaseEntity {
 
     public void validateResetCurrentNo(Integer currentNo) {
         if (currentNo == null || currentNo < 0) {
-            throw new BusinessException(CommonErrorCode.PARAM_ERROR, 
+            throw new BusinessException(CommonErrorCode.PARAM_ERROR,
                 "当前重置流水号不能为空或小于 0");
         }
         if (currentNo < this.currentNo){

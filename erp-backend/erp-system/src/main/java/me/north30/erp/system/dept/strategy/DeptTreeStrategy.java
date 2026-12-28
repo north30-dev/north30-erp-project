@@ -32,7 +32,7 @@ public class DeptTreeStrategy {
 
     /**
      * 级联重算下级组织的祖级路径与层级（BFS，父节点先于子节点刷新）。
-     * 
+     *
      * @param deptMap 组织索引（按 ID 建立）
      * @param updated  更新的组织实体
      */
@@ -51,7 +51,7 @@ public class DeptTreeStrategy {
 
     /**
      * 一次查全量组织并按 ID 建索引（用于父级解析、环检测与级联重算，禁 N+1）。
-     * 
+     *
      * @return 组织索引（按 ID 建立）
      */
     public Map<Long, SysDept> loadDeptMap() {
@@ -60,7 +60,7 @@ public class DeptTreeStrategy {
     }
 
 /**
-     * 换父校验：目标为顶级（null/0）返回 null；自引用、父级存在性（18022）与环检测逐项拦截。
+     * 换父校验：目标为顶级（null/0）返回 null；自引用、父级存在性（{@link SystemErrorCode#DEPT_NOT_FOUND}）与环检测逐项拦截。
      * <p>deptMap 一次查全量由调用方贯穿校验与级联重算（禁 N+1）。
      * 层级上限由 {@link SysDept#applyParent(SysDept)} 充血承载。</p>
      *
@@ -90,7 +90,7 @@ public class DeptTreeStrategy {
     /**
      * 环检测：从 startId 沿父级链向上走，若经过 selfId 说明 startId 是自身的后代。
      * <p>避免无限循环，记录已访问节点。</p>
-     * 
+     *
      * @param deptMap 组织索引（按 ID 建立）
      * @param selfId  当前组织 ID
      * @param startId 开始组织 ID
@@ -110,8 +110,8 @@ public class DeptTreeStrategy {
     }
 
     /**
-     * 校验指定父级存在于全量组织中，不存在抛 18022。
-     * 
+     * 校验指定父级存在于全量组织中，不存在抛 {@link SystemErrorCode#DEPT_NOT_FOUND}。
+     *
      * @param deptMap 组织索引（按 ID 建立）
      * @param parentId 父组织 ID
      * @return 父组织实体

@@ -1,6 +1,7 @@
 package me.north30.erp.system.menu.service;
 
 import me.north30.erp.system.menu.entity.SysMenu;
+import me.north30.erp.system.common.enums.SystemErrorCode;
 
 import java.util.Collection;
 import java.util.List;
@@ -12,7 +13,7 @@ public interface SysMenuDomainService {
 
     /**
      * 按菜单名称查询（初始化幂等用）。
-     * 
+     *
      * @param menuName 菜单名称
      * @return 菜单实体
      */
@@ -50,8 +51,8 @@ public interface SysMenuDomainService {
     List<SysMenu> listAll();
 
     /**
-     * 按主键集合批量查询启用菜单。 
-     * 
+     * 按主键集合批量查询启用菜单。
+     *
      * @param ids 主键集合
      * @return 启用菜单列表
      */
@@ -59,22 +60,22 @@ public interface SysMenuDomainService {
 
     /**
      * 按主键集合批量查询菜单（不限状态，存在性校验用）。
-     * 
+     *
      * @param ids 主键集合
      * @return 菜单列表
      */
     List<SysMenu> listByIds(Collection<Long> ids);
 
     /**
-     * 查询全部启用且配置了权限点的菜单权限标识（admin 全量权限点用）。
-     * 
+     * 查询全部菜单（不限状态）中配置了权限点的菜单权限标识（admin 全量权限点用）。
+     *
      * @return 权限标识列表
      */
     List<String> listAllPerms();
 
     /**
      * 新增菜单。
-     * 
+     *
      * @param menu 菜单实体
      * @return 是否新增成功
      */
@@ -119,7 +120,7 @@ public interface SysMenuDomainService {
     int resetSystemMenus();
 
     /**
-     * 校验菜单存在，不存在抛 19002（@TableLogic 自动过滤已删除行）。
+     * 校验菜单存在，不存在抛 {@link SystemErrorCode#MENU_NOT_FOUND}（@TableLogic 自动过滤已删除行）。
      * @param id 菜单 ID
      * @return 菜单实体
      */

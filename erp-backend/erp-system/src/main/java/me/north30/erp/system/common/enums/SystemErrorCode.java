@@ -1,12 +1,13 @@
 package me.north30.erp.system.common.enums;
 
 import lombok.Getter;
+import me.north30.erp.common.exception.CommonErrorCode;
 import me.north30.erp.common.exception.ErrorCode;
 
 /**
  * 系统管理域错误码（18001-18999，接口文档 2.10，模块内唯一来源）。
  * <p>号段独占：18001-18013 认证/用户、18014-18023 角色与菜单、18024-18038 组织/字典/参数/编号序列/日志/附件；18039 起新码追加不插入（08 文档 2.7）。
- * 通用段码（10202/10401-10403/10503）见 {@code me.north30.erp.common.exception.CommonErrorCode}。</p>
+ * 通用段码（10202/10401-10403/10503）见 {@link CommonErrorCode}。</p>
  */
 @Getter
 public enum SystemErrorCode implements ErrorCode {

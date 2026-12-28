@@ -114,7 +114,7 @@ public class PageParamResolver {
     }
 
     /**
-     * 应用默认页大小（trim 后）。
+     * 应用默认页大小（按传入原始字符串解析，本方法不做 trim）。
      *
      * @param raw 原始字符串（可空）
      */
@@ -130,7 +130,7 @@ public class PageParamResolver {
     }
 
     /**
-     * 应用生效上限（trim 后）。
+     * 应用生效上限（按传入原始字符串解析，本方法不做 trim）。
      *
      * @param raw 原始字符串（可空）
      */

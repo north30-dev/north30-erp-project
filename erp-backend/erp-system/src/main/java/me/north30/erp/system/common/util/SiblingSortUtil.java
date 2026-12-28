@@ -35,7 +35,7 @@ public final class SiblingSortUtil {
      * @param sortSetter 排序字段写入
      * @param <T>        实体类型
      * @return 排序值发生变化的实体列表，调用方逐一 updateById 落库并校验乐观锁
-     * @throws me.north30.erp.common.exception.BusinessException 目标已处于顶部/底部无法移动时抛 10001
+     * @throws BusinessException 目标已处于顶部/底部无法移动时抛 10001
      */
     public static <T> List<T> moveSibling(List<T> siblings, T target, boolean up,
                                           Function<T, ?> keyGetter, Function<T, Integer> sortGetter,

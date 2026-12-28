@@ -55,13 +55,13 @@ public class SysRole extends BaseEntity {
     }
 
     /**
-     * 变更数据范围档位，非法抛 18026。
+     * 变更数据范围档位，非法抛 {@link SystemErrorCode#ROLE_DATA_SCOPE_INVALID}。
      * <p>
      * 仅校验/修改自身状态。
      * </p>
      */
     public void changeDataScope(Integer dataScope) {
-        
+
         if (!DataScopeEnum.isValid(dataScope)) {
             throw new BusinessException(SystemErrorCode.ROLE_DATA_SCOPE_INVALID,
                     "数据范围配置非法：data_scope=" + dataScope);
