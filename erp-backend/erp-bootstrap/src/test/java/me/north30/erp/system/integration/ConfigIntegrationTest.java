@@ -15,6 +15,7 @@ import java.util.Map;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * 参数配置域集成测试（/api/system/configs，接口文档 5.6）。
@@ -109,7 +110,7 @@ class ConfigIntegrationTest extends ApiIntegrationTest {
         void shouldCreateConfig_whenBodyValid() {
             // When / Then
             long id = createConfig("it.config.valid." + keySuffix());
-            org.assertj.core.api.Assertions.assertThat(id).isPositive();
+            assertThat(id).isPositive();
         }
 
         @Test

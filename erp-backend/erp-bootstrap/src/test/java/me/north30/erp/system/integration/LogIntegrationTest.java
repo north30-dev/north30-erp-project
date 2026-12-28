@@ -4,7 +4,7 @@ import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import me.north30.erp.common.exception.CommonErrorCode;
 import me.north30.erp.system.common.enums.SystemErrorCode;
-import org.assertj.core.api.Assertions;
+import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -78,8 +78,8 @@ class LogIntegrationTest extends ApiIntegrationTest {
             List<String> loginTimes = response.jsonPath().getList("data.list.loginTime");
 
             // Then：所有 loginTime 均为 yyyy-MM-dd HH:mm:ss（无 ISO 的 T 与纳秒后缀）
-            Assertions.assertThat(loginTimes).isNotEmpty().allSatisfy(time ->
-                Assertions.assertThat(time).matches("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}"));
+            assertThat(loginTimes).isNotEmpty().allSatisfy(time ->
+                assertThat(time).matches("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}"));
         }
 
         @Test
@@ -112,9 +112,9 @@ class LogIntegrationTest extends ApiIntegrationTest {
                 .body("code", equalTo(200))
                 .extract().response();
             // 分页结构三点断言（审计日志可能为空，total>=0 即可）
-            org.assertj.core.api.Assertions.assertThat(response.jsonPath().getLong("data.total")).isGreaterThanOrEqualTo(0);
-            org.assertj.core.api.Assertions.assertThat(response.jsonPath().getList("data.list")).isNotNull();
-            org.assertj.core.api.Assertions.assertThat(response.jsonPath().getLong("data.pages")).isGreaterThanOrEqualTo(0);
+            assertThat(response.jsonPath().getLong("data.total")).isGreaterThanOrEqualTo(0);
+            assertThat(response.jsonPath().getList("data.list")).isNotNull();
+            assertThat(response.jsonPath().getLong("data.pages")).isGreaterThanOrEqualTo(0);
         }
 
         @Test
@@ -179,11 +179,11 @@ class LogIntegrationTest extends ApiIntegrationTest {
                 List<Map<String, Object>> list = response.jsonPath().getList("data.list");
 
                 // Then：列表中存在本次创建操作的审计记录（URI + 成功状态匹配，不断数量避免并发用例干扰）
-                Assertions.assertThat(list).isNotNull().isNotEmpty();
+                assertThat(list).isNotNull().isNotEmpty();
                 boolean matched = list.stream().anyMatch(item ->
                     "/api/system/dict-types".equals(item.get("requestUri"))
                         && Integer.valueOf(1).equals(item.get("resultStatus")));
-                Assertions.assertThat(matched)
+                assertThat(matched)
                     .as("审计日志应包含本次字典类型创建记录（dictType=%s）", dictType)
                     .isTrue();
             } finally {

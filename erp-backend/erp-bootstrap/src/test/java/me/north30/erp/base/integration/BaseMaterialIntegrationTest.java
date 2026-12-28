@@ -2,6 +2,7 @@ package me.north30.erp.base.integration;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -806,7 +807,7 @@ class BaseMaterialIntegrationTest extends ApiIntegrationTest {
             csv.append(String.join(",", header)).append("\r\n");
             // 字段含逗号/引号时需转义；本行字段无逗号，直接拼接
             csv.append(String.join(",", row)).append("\r\n");
-            byte[] csvBytes = csv.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] csvBytes = csv.toString().getBytes(StandardCharsets.UTF_8);
 
             // When：multipart 上传，SKIP_ERROR 模式
             Response response = given().port(port)

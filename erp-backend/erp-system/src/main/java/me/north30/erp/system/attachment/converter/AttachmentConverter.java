@@ -9,6 +9,7 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 import org.mapstruct.ReportingPolicy;
 import org.springframework.web.multipart.MultipartFile;
+import java.time.LocalDateTime;
 
 /**
  * 附件域对象转换器（MapStruct 编译期生成，全项目唯一转换方案）。
@@ -46,7 +47,7 @@ public interface AttachmentConverter {
     @Mapping(target = "fileSize", source = "file.size")
     @Mapping(target = "storageType", constant = "1")
     @Mapping(target = "uploadBy", source = "uploadBy")
-    @Mapping(target = "uploadTime", expression = "java(java.time.LocalDateTime.now())")
+    @Mapping(target = "uploadTime", expression = "java(LocalDateTime.now())")
     SysAttachment createSysAttachment(AttachmentBizQueryDTO dto, String bizType, MultipartFile file,
         String fileName, String relativePath, String fileType, String uploadBy);
 

@@ -3,6 +3,7 @@ package me.north30.erp.common.exception;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.lang.reflect.Method;
+import java.util.Set;
 
 import org.springframework.core.MethodParameter;
 import org.springframework.dao.DuplicateKeyException;
@@ -92,7 +93,7 @@ final class GlobalExceptionHandlerTestFactory {
      */
     static ConstraintViolationException constraintViolationException() {
         // 用内置违反集合构造：属性路径 + 提示
-        return new ConstraintViolationException("id: 不能小于 1", java.util.Set.of());
+        return new ConstraintViolationException("id: 不能小于 1", Set.of());
     }
 
     /**

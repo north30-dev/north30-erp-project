@@ -1,5 +1,6 @@
 package me.north30.erp.base.unit.material.service.impl;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -400,7 +401,7 @@ class MaterialApplicationServiceImplTest {
             byte[] csv = service.exportCsv(new MaterialQueryDTO(null, null, null, null, null, null, null, null, 1, 20));
 
             assertThat(csv.length).isPositive();
-            assertThat(new String(csv, java.nio.charset.StandardCharsets.UTF_8)).startsWith(CsvUtil.BOM)
+            assertThat(new String(csv, StandardCharsets.UTF_8)).startsWith(CsvUtil.BOM)
                 .contains("0103000001").contains("芯片")
                 .contains("原材料").contains("外购").contains("启用");
         }
@@ -415,7 +416,7 @@ class MaterialApplicationServiceImplTest {
 
             byte[] csv = service.exportCsv(new MaterialQueryDTO(null, null, null, null, null, null, null, null, 1, 20));
 
-            assertThat(new String(csv, java.nio.charset.StandardCharsets.UTF_8))
+            assertThat(new String(csv, StandardCharsets.UTF_8))
                 .contains("原材料").contains("外购").contains("启用");
         }
 

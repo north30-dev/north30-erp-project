@@ -17,6 +17,7 @@ import java.util.Map;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThan;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * 组织部门域集成测试（/api/system/depts，接口文档 5.4）。
@@ -139,7 +140,7 @@ class DeptIntegrationTest extends ApiIntegrationTest {
             // When / Then：其下创建子部门，树上两个节点均可见
             createAndReturnCode(findIdByCode(codes.get(0)), codes);
             for (String code : codes) {
-                org.assertj.core.api.Assertions.assertThat(findIdByCode(code)).isPositive();
+                assertThat(findIdByCode(code)).isPositive();
             }
         }
 
@@ -247,7 +248,7 @@ class DeptIntegrationTest extends ApiIntegrationTest {
                 .then().statusCode(200).body("code", equalTo(200));
 
             // Then：树上查不到
-            org.assertj.core.api.Assertions.assertThat(findIdByCode(codes.get(0))).isEqualTo(-1L);
+            assertThat(findIdByCode(codes.get(0))).isEqualTo(-1L);
         }
 
         @Test
@@ -375,7 +376,7 @@ class DeptIntegrationTest extends ApiIntegrationTest {
 
             // Then：树中 B 排在 A 之前
             List<String> order = rootDeptCodes();
-            org.assertj.core.api.Assertions.assertThat(order.indexOf(codes.get(1)))
+            assertThat(order.indexOf(codes.get(1)))
                 .isLessThan(order.indexOf(codes.get(0)));
         }
 

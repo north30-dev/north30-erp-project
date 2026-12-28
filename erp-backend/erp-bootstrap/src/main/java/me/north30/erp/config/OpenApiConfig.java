@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
+import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
 /**
  * springdoc-openapi 配置（API 规范文档 1.x：统一响应体 Result 与错误码在文档中的呈现）。
@@ -95,7 +96,7 @@ public class OpenApiConfig {
         }
         responses.addApiResponse(code, new ApiResponse()
             .description(description)
-            .content(new Content().addMediaType(org.springframework.http.MediaType.APPLICATION_JSON_VALUE,
+            .content(new Content().addMediaType(APPLICATION_JSON_VALUE,
                 new MediaType().schema(new Schema<>().$ref("#/components/schemas/" + schemaName)))));
     }
 

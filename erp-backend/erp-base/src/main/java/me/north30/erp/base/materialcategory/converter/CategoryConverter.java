@@ -1,5 +1,6 @@
 package me.north30.erp.base.materialcategory.converter;
 
+import java.time.LocalDateTime;
 import me.north30.erp.base.materialcategory.dto.CategoryCreateDTO;
 import me.north30.erp.base.materialcategory.dto.CategoryUpdateDTO;
 import me.north30.erp.base.materialcategory.entity.BaseMaterialCategory;
@@ -84,7 +85,7 @@ public interface CategoryConverter {
      * 时间 → "yyyy-MM-dd HH:mm:ss" 字符串（委托 DateTimeFormatUtil，null 安全）。
      */
     @Named("formatTime")
-    default String formatTime(java.time.LocalDateTime time) {
+    default String formatTime(LocalDateTime time) {
         return DateTimeFormatUtil.format(time);
     }
 }

@@ -1,5 +1,6 @@
 package me.north30.erp.base.unit.material.strategy;
 
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -120,7 +121,7 @@ class MaterialDuplicateCheckStrategyTest {
             existing.setSpec("0603");
             existing.setBrand("YAGEO");
             given(materialMapper.listFourElementProjection()).willReturn(
-                java.util.List.of(existing));
+                List.of(existing));
 
             Map<String, String> index = duplicateCheckStrategy.loadFourElementIndex();
 

@@ -18,6 +18,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * 用户管理域集成测试（/api/system/users，接口文档 5.1）。
@@ -502,7 +503,7 @@ class UserIntegrationTest extends ApiIntegrationTest {
                 .extract().jsonPath().getList("data");
             List<Long> menuIds = new ArrayList<>(collectMenuIdsByPerms(tree, "system:user:create"));
             menuIds.addAll(collectMenuIdsByPerms(tree, "system:user:assignrole"));
-            org.assertj.core.api.Assertions.assertThat(menuIds)
+            assertThat(menuIds)
                 .as("应存在 system:user:create / system:user:assignrole 权限点菜单").isNotEmpty();
 
             String suffix = suffix();

@@ -1,6 +1,7 @@
 package me.north30.erp.base.material.service;
 
 import java.util.List;
+import java.util.Map;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
@@ -147,7 +148,7 @@ public interface MaterialDomainService {
      *
      * @return 四要素规范化键 → 既有物料编码
      */
-    java.util.Map<String, String> loadFourElementIndex();
+    Map<String, String> loadFourElementIndex();
 
     /**
      * 物料列表查询（导出全量，创建时间倒序）。
