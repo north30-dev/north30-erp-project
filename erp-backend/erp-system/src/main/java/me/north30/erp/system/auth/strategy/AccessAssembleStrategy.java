@@ -4,6 +4,7 @@ import me.north30.erp.system.menu.entity.SysMenu;
 import me.north30.erp.system.role.entity.SysRole;
 import me.north30.erp.system.role.entity.SysRoleMenu;
 import me.north30.erp.system.role.entity.SysUserRole;
+import me.north30.erp.system.role.enums.DataScopeEnum;
 import me.north30.erp.system.role.service.SysRoleMenuService;
 import me.north30.erp.system.role.service.SysRoleDomainService;
 import me.north30.erp.system.role.service.SysUserRoleService;
@@ -28,8 +29,15 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AccessAssembleStrategy {
 
-    /** 数据范围档位按"最宽"排序：1-全部 2-本组织及下级 3-本组织 4-本部门及下级 5-本部门 6-仅本人 9-自定义 */
-    private static final List<Integer> DATA_SCOPE_ORDER = List.of(1, 2, 3, 4, 5, 6, 9);
+    /** 数据范围档位按"最宽"排序：1-全部 > 2-本组织及下级 > 3-本组织 > 4-本部门及下级 > 5-本部门 > 6-仅本人 > 9-自定义 */
+    private static final List<Integer> DATA_SCOPE_ORDER = List.of(
+        DataScopeEnum.ALL.getCode(),
+        DataScopeEnum.ORG_AND_CHILDREN.getCode(),
+        DataScopeEnum.ORG_ONLY.getCode(),
+        DataScopeEnum.DEPT_AND_CHILDREN.getCode(),
+        DataScopeEnum.DEPT_ONLY.getCode(),
+        DataScopeEnum.SELF_ONLY.getCode(),
+        DataScopeEnum.CUSTOM.getCode());
 
     private final SysUserRoleService sysUserRoleService;
     private final SysRoleDomainService sysRoleDomainService;
@@ -75,7 +83,7 @@ public class AccessAssembleStrategy {
      */
     public Integer resolveWidestDataScope(List<SysRole> roles) {
         if (roles.isEmpty()) {
-            return 6;
+            return DataScopeEnum.SELF_ONLY.getCode();
         }
         Set<Integer> scopes = roles.stream()
             .map(SysRole::getDataScope)
@@ -84,7 +92,7 @@ public class AccessAssembleStrategy {
         return DATA_SCOPE_ORDER.stream()
             .filter(scopes::contains)
             .findFirst()
-            .orElse(9);
+            .orElse(DataScopeEnum.CUSTOM.getCode());
     }
 
     /**

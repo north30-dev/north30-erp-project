@@ -40,9 +40,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SysDictTypeServiceImpl implements SysDictTypeService {
 
-    /** 逻辑删除标记 */
-    private static final int DELETED = 1;
-
     private final SysDictTypeMapper sysDictTypeMapper;
     private final SysDictItemMapper sysDictItemMapper;
     private final DictConverter dictConverter;
@@ -89,7 +86,7 @@ public class SysDictTypeServiceImpl implements SysDictTypeService {
         QueryGuardUtil.requireCountZero(itemCount, SystemErrorCode.DICT_ITEM_REFERENCED,
             "字典类型 " + dictType.getDictType() + " 下存在 " + itemCount + " 个字典项，不可删除");
         sysDictTypeMapper.deleteById(id);
-        return new DeleteResultVO(id, DELETED);
+        return DeleteResultVO.deleted(id);
     }
 
     @Override

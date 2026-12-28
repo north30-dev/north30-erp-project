@@ -1,6 +1,5 @@
 package me.north30.erp.system.user.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import me.north30.erp.common.exception.BusinessException;
 import me.north30.erp.common.util.QueryGuardUtil;

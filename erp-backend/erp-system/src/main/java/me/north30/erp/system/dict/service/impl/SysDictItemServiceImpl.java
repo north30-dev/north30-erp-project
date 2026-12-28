@@ -50,9 +50,6 @@ public class SysDictItemServiceImpl implements SysDictItemService, DictValidator
     /** 默认语言（E-03 预留，本期仅 zh-CN） */
     private static final String DEFAULT_LANG = "zh-CN";
 
-    /** 逻辑删除标记 */
-    private static final int DELETED = 1;
-
     private final SysDictItemMapper sysDictItemMapper;
     private final SysDictTypeService sysDictTypeService;
     private final DictConverter dictConverter;
@@ -130,7 +127,7 @@ public class SysDictItemServiceImpl implements SysDictItemService, DictValidator
     public DeleteResultVO deleteItem(Long id) {
         requireById(id);
         sysDictItemMapper.deleteById(id);
-        return new DeleteResultVO(id, DELETED);
+        return DeleteResultVO.deleted(id);
     }
 
     @Override

@@ -32,6 +32,9 @@ import me.north30.erp.system.dict.service.SysDictItemService;
 @RequiredArgsConstructor
 public class FileValidStrategy {
 
+    /** 字典项校验默认语言（E-03 预留，本期仅 zh-CN） */
+    private static final String DEFAULT_LANG = "zh-CN";
+
     private final SysAttachmentMapper sysAttachmentMapper;
     private final SysConfigDomainService sysConfigDomainService;
     private final SysDictItemService sysDictItemService;
@@ -97,7 +100,7 @@ public class FileValidStrategy {
      * @param bizType 业务类型
      */
     public void validateBizType(String bizType) {
-        sysDictItemService.requireEnabledItem(AttachmentDictKeys.DICT_TYPE, bizType, "zh-CN");
+        sysDictItemService.requireEnabledItem(AttachmentDictKeys.DICT_TYPE, bizType, DEFAULT_LANG);
     }
 
     /**

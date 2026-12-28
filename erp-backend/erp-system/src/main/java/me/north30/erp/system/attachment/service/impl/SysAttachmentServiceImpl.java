@@ -81,7 +81,7 @@ public class SysAttachmentServiceImpl implements SysAttachmentService {
         // 横向数据守卫：仅上传人可删除（接口文档 5.9.4 错误码 10202）
         attachment.validateUploadBy(user);
         sysAttachmentMapper.deleteById(id);
-        return new DeleteResultVO(id, 1);
+        return DeleteResultVO.deleted(id);
     }
 
 }

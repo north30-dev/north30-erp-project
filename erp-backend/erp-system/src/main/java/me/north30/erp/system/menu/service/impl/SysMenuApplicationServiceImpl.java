@@ -86,7 +86,7 @@ public class SysMenuApplicationServiceImpl implements SysMenuApplicationService 
         // 有子节点时禁止修改菜单类型（避免子节点与新类型配对违规，形成结构倒挂）
         if (!menu.getMenuType().equals(originalType)) {
             Long childCount = sysMenuMapper.countByParentId(id);
-            QueryGuardUtil.requireCountZero(childCount, 
+            QueryGuardUtil.requireCountZero(childCount,
                 CommonErrorCode.PARAM_ERROR, "菜单存在子节点，不可修改类型，请先处理子节点");
         }
         menu.requireTypeFieldsValid();
@@ -144,13 +144,13 @@ public class SysMenuApplicationServiceImpl implements SysMenuApplicationService 
         // 内置菜单不可删除（18039）
         menu.requireNotSystem();
         Long childCount = sysMenuMapper.countByParentId(id);
-        QueryGuardUtil.requireCountZero(childCount, 
+        QueryGuardUtil.requireCountZero(childCount,
             SystemErrorCode.MENU_HAS_CHILDREN, "菜单 " + menu.getMenuName() + " 存在子节点，不可删除");
         if (sysRoleMenuService.existsByMenuId(id)) {
             throw new BusinessException(SystemErrorCode.MENU_REFERENCED_BY_ROLE,
                 "菜单 " + menu.getMenuName() + " 已被角色引用，不可删除");
         }
         sysMenuMapper.deleteById(id);
-        return new DeleteResultVO(id, 1);
+        return DeleteResultVO.deleted(id);
     }
 }

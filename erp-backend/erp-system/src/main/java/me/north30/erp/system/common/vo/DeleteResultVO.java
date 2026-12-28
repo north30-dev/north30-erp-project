@@ -10,4 +10,17 @@ public record DeleteResultVO(
     Long id,
     Integer isDeleted
 ) {
+
+    /** 逻辑删除标记 */
+    public static final int DELETED = 1;
+
+    /**
+     * 构造逻辑删除结果（删除标记统一收口为 {@link #DELETED}）。
+     *
+     * @param id 被删除记录 ID
+     * @return 逻辑删除结果
+     */
+    public static DeleteResultVO deleted(Long id) {
+        return new DeleteResultVO(id, DELETED);
+    }
 }

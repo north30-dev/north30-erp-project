@@ -129,7 +129,7 @@ public class SysUserApplicationServiceImpl implements SysUserApplicationService 
         SysUser user = userConverter.createUser(dto);
         user.initPassword(dto.password(), passwordEncoder, LocalDateTime.now());
         user.setWarehouseIds(WarehouseIdCodecUtil.join(dto.warehouseIds()));
-        
+
         user.applyCreateDefault();
         sysUserMapper.insert(user);
         userRoleStrategy.insertForUser(user.getId(), roleIds);
@@ -183,7 +183,7 @@ public class SysUserApplicationServiceImpl implements SysUserApplicationService 
         }
         // @TableLogic 逻辑删除，禁止物理 DELETE
         sysUserMapper.deleteById(id);
-        return new DeleteResultVO(id, 1);
+        return DeleteResultVO.deleted(id);
     }
 
     /**

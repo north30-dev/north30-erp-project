@@ -122,7 +122,7 @@ public class UserAccessServiceImpl implements UserAccessService {
         if (isAdmin) {
             // 超管：全量菜单（含停用，自锁兜底 08 文档 2.3），过滤按钮后内存组树
             menus = sysMenuDomainService.listAll().stream()
-                .filter(menu -> menu.getMenuType() != null && menu.getMenuType() != 3)
+                .filter(menu -> menu.getMenuType() != null && menu.getMenuType() != SysMenu.TYPE_BUTTON)
                 .toList();
         } else {
             // 与既有菜单取数语义一致：按用户全部角色（不筛角色启用状态）收集可见菜单
@@ -138,7 +138,7 @@ public class UserAccessServiceImpl implements UserAccessService {
             Set<Long> resultIds = accessAssembleStrategy.expandWithAncestors(menuIds, enabledById);
             menus = enabledById.values().stream()
                 .filter(menu -> resultIds.contains(menu.getId()))
-                .filter(menu -> menu.getMenuType() != null && menu.getMenuType() != 3)
+                .filter(menu -> menu.getMenuType() != null && menu.getMenuType() != SysMenu.TYPE_BUTTON)
                 .toList();
         }
         return menuTreeUtil.buildTree(menus.stream().map(menuTreeUtil::toVO).toList());

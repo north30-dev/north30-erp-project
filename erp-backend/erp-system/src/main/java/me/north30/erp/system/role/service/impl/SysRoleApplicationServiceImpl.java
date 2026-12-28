@@ -22,6 +22,7 @@ import me.north30.erp.system.role.dto.RoleUpdateDTO;
 import me.north30.erp.system.role.entity.SysRole;
 import me.north30.erp.system.role.entity.SysRoleDataScope;
 import me.north30.erp.system.role.entity.SysUserRole;
+import me.north30.erp.system.role.enums.DataScopeEnum;
 import me.north30.erp.system.role.mapper.SysRoleDataScopeMapper;
 import me.north30.erp.system.role.mapper.SysRoleMapper;
 import me.north30.erp.system.role.service.SysRoleApplicationService;
@@ -93,7 +94,7 @@ public class SysRoleApplicationServiceImpl implements SysRoleApplicationService 
         sysRoleDomainService.requireRoleCodeAvailable(dto.roleCode());
 
         SysRole role = roleConverter.createSysRole(dto);
-        role.changeDataScope(dto.dataScope() == null ? 1 : dto.dataScope());
+        role.changeDataScope(dto.dataScope() == null ? DataScopeEnum.ALL.getCode() : dto.dataScope());
         role.applyCreateDefault();
         sysRoleMapper.insert(role);
         return new RoleCreatedVO(role.getId());
@@ -136,12 +137,12 @@ public class SysRoleApplicationServiceImpl implements SysRoleApplicationService 
         SysRole role = sysRoleDomainService.requireRole(id);
         role.requireNotBuiltin();
         long userCount = sysUserRoleService.countUsersByRoleId(id);
-        QueryGuardUtil.requireCountZero(userCount, SystemErrorCode.ROLE_REFERENCED_BY_USER, 
+        QueryGuardUtil.requireCountZero(userCount, SystemErrorCode.ROLE_REFERENCED_BY_USER,
             "角色 " + role.getRoleName() + " 已分配给 " + userCount + " 个用户，不可删除");
         sysRoleMapper.deleteById(id);
         // 级联逻辑删除授权与数据范围配置，避免已删角色残留引用阻塞菜单删除/范围查询
         roleGrantStrategy.cleanupOnRoleDelete(id);
-        return new DeleteResultVO(id, 1);
+        return DeleteResultVO.deleted(id);
     }
 
     @Override
@@ -197,11 +198,11 @@ public class SysRoleApplicationServiceImpl implements SysRoleApplicationService 
     public RoleDataScopeVO listDataScopes(Long id) {
         SysRole role = sysRoleDomainService.requireRole(id);
         List<RoleDataScopeItemVO> scopes = sysRoleDataScopeMapper.listByRoleId(id).stream()
-            .map(scope -> new RoleDataScopeItemVO(scope.getBizObject(), 
+            .map(scope -> new RoleDataScopeItemVO(scope.getBizObject(),
                 scope.getFilterDimension(),
-                scope.getScopeType(), 
+                scope.getScopeType(),
                 roleAssembleStrategy.parseIds(scope.getDeptIds()),
-                roleAssembleStrategy.parseIds(scope.getUserIds()), 
+                roleAssembleStrategy.parseIds(scope.getUserIds()),
                 scope.getFieldMask()))
             .toList();
         return new RoleDataScopeVO(role.getDataScope(), scopes);

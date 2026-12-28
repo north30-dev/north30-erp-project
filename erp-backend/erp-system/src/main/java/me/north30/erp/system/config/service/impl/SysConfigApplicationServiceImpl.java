@@ -85,7 +85,7 @@ public class SysConfigApplicationServiceImpl implements SysConfigApplicationServ
             SystemErrorCode.CONFIG_NOT_FOUND, "系统参数 " + id + " 不存在");
         config.validateIsSystem();
         sysConfigMapper.deleteById(id);
-        return new DeleteResultVO(id, 1);
+        return DeleteResultVO.deleted(id);
     }
 
     @Override
