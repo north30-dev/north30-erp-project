@@ -60,6 +60,12 @@
             <artifactId>rest-assured</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- 架构测试：ArchUnit JUnit 5（test scope，默认 mvn test 随单测执行） -->
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!-- 测试框架：JUnit 5（test scope） -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

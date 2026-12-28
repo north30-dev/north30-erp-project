@@ -117,6 +117,7 @@ public class MaterialCategoryDomainServiceImpl implements MaterialCategoryDomain
             .orElse(0) + 10;
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void refreshParentLeafFlag(Long parentId) {
         if (parentId == null || parentId == ROOT_PARENT_ID) {
@@ -131,21 +132,25 @@ public class MaterialCategoryDomainServiceImpl implements MaterialCategoryDomain
         baseMaterialCategoryMapper.updateById(parent);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void insert(BaseMaterialCategory category) {
         baseMaterialCategoryMapper.insert(category);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void updateRow(BaseMaterialCategory category) {
         UpdateGuardUtil.checkOptimisticLockConflict(baseMaterialCategoryMapper.updateById(category));
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void deleteById(Long id) {
         baseMaterialCategoryMapper.deleteById(id);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void moveCategory(Long id, boolean up) {
         BaseMaterialCategory category = requireCategory(id);
